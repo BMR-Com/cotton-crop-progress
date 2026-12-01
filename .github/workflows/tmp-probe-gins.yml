@@ -2,7 +2,7 @@ name: tmp fetch active gins
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/tmp-probe-gins.yml']
+    paths: [".github/workflows/tmp-probe-gins.yml"]
 permissions:
   contents: write
 concurrency: {group: data-commit, cancel-in-progress: false}
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
-      - run: pip install requests
+      - run: pip install requests pandas
       - env: {USDA_API_KEY: "${{ secrets.USDA_API_KEY }}"}
         run: timeout 15m python scripts/fetch_gins.py || true
       - run: |
