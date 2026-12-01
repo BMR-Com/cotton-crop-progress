@@ -249,6 +249,24 @@ def brief(res):
                     pts[i] = "Cross-check — " + (x.replace("Final: average", "Average", 1) if x.startswith("Final") else x)
         except Exception as e:
             print("crop projection skipped:", e)
+    # refined estimate (one number refined month by month): experimental alongside the headline until it
+    # beats it out of sample; set REFINED_HEADLINE = True to put it in front
+    RF = res.get("refined")
+    if RF and RF.get("latest"):
+        L = RF["latest"]
+        U = (RF.get("usda") or [{}])[-1]
+        txt = (f"{'' if REFINED_HEADLINE else 'Experimental — '}refined estimate (one number updated month by month from weather, ratings, FSA acreage, classing and ginnings): "
+               f"US upland {L['central']:.2f}m bales as of {L['date']} (95% range {L['lo95']:.2f}–{L['hi95']:.2f}m)"
+               + (f" vs USDA's {U['month']} upland {U['upland']:.2f}m." if U.get("upland") else "."))
+        if REFINED_HEADLINE:
+            pts.insert(0, f"Previous headline, kept for reference: {head}")
+            head = (f"We estimate the {cur}/{(cur + 1) % 100:02d} US upland crop at {L['central']:.2f}m bales "
+                    f"(95% range {L['lo95']:.2f}–{L['hi95']:.2f}m)" + (f", against USDA's {U['month']} {U['upland']:.2f}m." if U.get("upland") else "."))
+            kpis.insert(0, {"label": "US upland — refined estimate", "value": f"{L['central']:.2f}m",
+                            "delta": f"{(L['central'] / U['upland'] - 1) * 100:+.1f}% vs USDA" if U.get("upland") else None,
+                            "good": L["central"] >= (U.get("upland") or 0), "sub": f"95% {L['lo95']:.2f}–{L['hi95']:.2f}m"})
+        else:
+            pts.append(txt)
     for extra in res.get("brief_extra", []):
         pts.append(extra)
     for k in res.get("kpis_extra", []):
@@ -278,6 +296,8 @@ def wasde_us(cur):
     return out
 
 
+REFINED_HEADLINE = False          # refined estimate is experimental: it did not beat the headline at most stages out of sample
+REFINED = os.path.join(load.D, "refined", "refined.json")
 DROUGHT_MODEL_URL = "https://raw.githubusercontent.com/BMR-Com/Cotton-Texas-Drought-analysis/main/docs/model.json"
 
 
@@ -391,6 +411,13 @@ def main():
     res.update(est)
     res["wasde"] = wasde_us(cur)
     res["headline"] = headline_crop(res["wasde"], cur, cond)
+    if os.path.exists(REFINED):                  # written by scripts/refined.py (Crop projection workflow)
+        try:
+            res["refined"] = dict(json.load(open(REFINED)), headline=REFINED_HEADLINE,
+                                  status="headline" if REFINED_HEADLINE else "experimental",
+                                  old_components_kept=["headline", "estimate", "gin_projection", "projection"])
+        except Exception as e:
+            print("refined estimate skipped:", e)
     brief(res)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     try:                                         # drought → abandonment regressions for the Production model tab

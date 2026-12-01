@@ -21,8 +21,13 @@ jobs:
       - run: pip install requests pandas numpy scipy yfinance
       - name: Crop projection (writes docs/data/crop_projection.json)
         run: python scripts/crop_projection/run.py
+      - name: West Texas Palmer index (NOAA climate divisions), latest months
+        env: {WTX_PARTS: climdiv}
+        run: python scripts/fetch_west_texas.py || echo 'climate divisions not refreshed; keeping previous file'
+      - name: Refined crop estimate (writes data/refined/refined.json)
+        run: python scripts/refined.py || echo 'refined estimate failed; keeping previous file'
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/data/crop_projection.json
+          git add docs/data/crop_projection.json data/refined/refined.json data/westtx/climdiv.csv
           git commit -m "Crop projection $(date -u +%Y-%m-%d)" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase -q origin main && git push && exit 0; git rebase --abort 2>/dev/null; sleep 15; done; exit 1
