@@ -53,7 +53,8 @@ CFG = {"start": 7,            # first month of the chain (July; May/June added n
        "aband_fsa": True,
        "aband_reg": "ci",     # production per planted acre ~ Texas share x abandonment + Texas condition
        "aband_from": 7,
-       "aband_report": "dpc"} # abandonment shown in diagnostics: drought + Palmer + Texas condition (+ FSA), best on abandonment itself
+       "aband_report": "dpc",
+       "gin_cov": None}       # Texas gin-pace covariate: wtx_rain | gins_cap | gins_chg (tested, not kept) # abandonment shown in diagnostics: drought + Palmer + Texas condition (+ FSA), best on abandonment itself
 CFG.update(json.loads(os.environ.get("REFINED_CFG", "{}")))
 ALL_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1]
 MONTHS = [m for m in ALL_MONTHS if m >= CFG["start"] or m < 5]
@@ -123,6 +124,9 @@ class Inputs:
         c = pd.read_csv(os.path.join(load.D, "westtx", "climdiv.csv"))
         c = c[(c.element == "pdsi") & (c.value > -9.9)]
         self.pdsi = c.groupby(["year", "month"]).value.mean()
+        cp = pd.read_csv(os.path.join(load.D, "westtx", "climdiv.csv"))
+        cp = cp[(cp.element == "pcpn") & (cp.value > -9.9)]
+        self.pcpn = cp.groupby(["year", "month"]).value.mean()
         f = pd.read_csv(os.path.join(load.D, "fsa", "fsa_cotton_state.csv"))
         f = f[f.type.str.upper().str.contains("UPLAND") & ~f.type.str.upper().str.contains("SEED")].copy()
         f["rel"] = pd.to_datetime(f.release)
@@ -138,6 +142,7 @@ class Inputs:
         self._ginnings()
         self._delays()
         self._county_drought()
+        self._gins()
 
     # target
     def final(self, y):
@@ -392,6 +397,42 @@ class Inputs:
                     per[z] = float(v[ii])
         return per
 
+    def gin_cov(self, s, y, t):
+        """Pace covariate for state s, season y, report date t (CFG gin_cov): wtx_rain = West Texas precipitation
+        (in) from October through the last month published by t; gins_* = gin-count measures (if loaded)."""
+        k = CFG.get("gin_cov")
+        if k == "wtx_rain":
+            ms = [(y, m) for m in (10, 11, 12) if pd.Timestamp(y, m, 1) + pd.offsets.MonthEnd(0) + pd.Timedelta(days=10) <= pd.Timestamp(t)]
+            if not ms:
+                return np.nan
+            v = [self.pcpn.get(q) for q in ms]
+            v = [x for x in v if x is not None and np.isfinite(x)]
+            return float(np.sum(v)) if len(v) == len(ms) else np.nan
+        if k and k.startswith("gins") and getattr(self, "gins", None) is not None:
+            g1, g2 = self.gins.get((s, y - 1)), self.gins.get((s, y - 2))       # last season's count is known in May
+            pl = self.planted.get((y, s)) if y < self.cur else planted_at(self, y, s, pd.Timestamp(t))
+            if k == "gins_cap":                      # planted acres per active gin (last season's gins)
+                return math.log(pl / g1) if pl and g1 else np.nan
+            if k == "gins_chg":                      # change in active gins over the previous season
+                return math.log(g1 / g2) if g1 and g2 else np.nan
+        return np.nan
+
+    def cov_adjust(self, per, s, y, t):
+        """Map each past season's share to this season's covariate: share_z x exp(c (x_y - x_z)), c fitted across
+        the past seasons (Texas only)."""
+        if not CFG.get("gin_cov") or s not in CFG.get("gin_cov_states", ("TX",)):
+            return per
+        x = {z: self.gin_cov(s, z, pd.Timestamp(t) - pd.DateOffset(years=y - z)) for z in per}
+        x0 = self.gin_cov(s, y, t)
+        ok = [z for z in per if np.isfinite(x[z])]
+        if not np.isfinite(x0) or len(ok) < 6:
+            return per
+        xs = np.array([x[z] for z in ok]); ls = np.log([per[z] for z in ok])
+        if np.std(xs) <= 0:
+            return per
+        c = float(np.polyfit(xs, ls, 1)[0])
+        return {z: (per[z] * math.exp(c * (x0 - x[z])) if z in ok else per[z]) for z in per}
+
     def pdsi_season(self, y):
         v = [self.pdsi.get((y, m)) for m in (6, 7, 8, 9)]
         v = [x for x in v if x is not None and np.isfinite(x)]
@@ -458,6 +499,14 @@ class Inputs:
             c["i2"] = c.d2 + c.d3 + c.d4                  # = D2 + 2 x D3 + 3 x D4 (categories)
             c["dsci"] = c.d0 + c.d1 + c.d2 + c.d3 + c.d4
             self.cdr = c
+
+    def _gins(self):
+        p = os.path.join(load.D, "ginning", "active_gins.csv")
+        self.gins = None
+        if os.path.exists(p):
+            g = pd.read_csv(p, dtype={"county_fips": str})
+            st = g[g.level == "state"].groupby(["state", "year"]).gins.max()
+            self.gins = {(s_, int(y)): float(v) for (s_, y), v in st.items()}
 
     def county_drought(self, y, D):
         if self.cdr is None:
@@ -610,6 +659,7 @@ class Inputs:
             per = {z: v for z, v in per.items() if z in fins}
             if len(per) < 4:
                 continue
+            per = self.cov_adjust(per, s, y, t)
             share = self.size_share(per, fins, float(uc.iloc[0]), reg=s, y=y, t=t)
             if share < 0.10:
                 continue
