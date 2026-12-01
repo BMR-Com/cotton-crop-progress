@@ -6,7 +6,9 @@ Each month starts from the previous month's estimate and folds in the evidence t
 in order of how hard it is:
   weather   - county drought intensity over West Texas cotton counties (Jun -> Aug), West Texas Palmer index
   ratings   - crop condition (Texas)
-  acreage   - FSA Texas failed share projected to the season's final release, with Texas condition, from August
+  acreage   - Texas abandonment (logit): drought prior (Texas cotton-area D2-D4 intensity, May -> date), adjusted by the
+              FSA failed share against the same release date in nearby seasons; production per planted acre from
+              Texas share x abandonment and Texas condition, from July
   classing  - upland bales classed so far by region (classing offices) / share that region normally has
               classed at this point of its harvest, from October
   ginnings  - NASS upland bales ginned by state / share normally ginned at this stage of harvest (harvest-lag
@@ -45,14 +47,20 @@ CFG = {"start": 7,            # first month of the chain (July; May/June added n
        "size_cls": False,
        "late": None,          # planting / boll-opening delay shift of the calendar pace (tested, not kept)
        "band": "sym",         # sym | semi (tested, not kept: coverage fell below 95%)
-       "drought": "wtx_i2s"}  # county USDM intensity (D2 + 2xD3 + 3xD4), West Texas cotton counties, June-August
+       "drought": "wtx_i2s",  # county USDM intensity (D2 + 2xD3 + 3xD4), West Texas cotton counties, June-August
+       "acreage": "aband",    # acreage step: Texas abandonment (logit, drought prior adjusted by FSA vs same date) -> production
+       "aband_spec": "d",     # abandonment drivers: Texas cotton-area drought intensity May -> date
+       "aband_fsa": True,
+       "aband_reg": "ci",     # production per planted acre ~ Texas share x abandonment + Texas condition
+       "aband_from": 7,
+       "aband_report": "dpc"} # abandonment shown in diagnostics: drought + Palmer + Texas condition (+ FSA), best on abandonment itself
 CFG.update(json.loads(os.environ.get("REFINED_CFG", "{}")))
 ALL_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1]
 MONTHS = [m for m in ALL_MONTHS if m >= CFG["start"] or m < 5]
 MLAB = {5: "May", 6: "Jun", 7: "Jul", 8: "Aug", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec", 1: "Jan"}
 FIRST = 2010                                     # first season with USDA planted acres by report month
 ROBUST = True                                    # winsorise errors when estimating weights (limits one-off seasons like 2017)
-STEPS = [("drought", 5), ("palmer", 5), ("ratings", 6), ("acreage", 8), ("classing", 10), ("ginnings", 10)]
+STEPS = [("drought", 5), ("palmer", 5), ("ratings", 6), ("acreage", 7), ("classing", 10), ("ginnings", 10)]
 LABEL = {"drought": "Weather", "palmer": "Weather", "ratings": "Crop ratings", "acreage": "FSA acreage", "classing": "Classing", "ginnings": "Ginnings"}
 MIN_YEARS = 6
 
@@ -706,6 +714,131 @@ def weight(p, e):
 
 
 # ───────────────────────── backtest + chain ─────────────────────────
+# ───────────────────────── abandonment step (acreage evidence) ─────────────────────────
+# Texas production = Texas planted x (1 - abandonment) x yield per harvested acre; rest of US = planted x
+# bales per planted acre. Abandonment (NASS final, logit) from drought, Palmer and Texas condition, trained on
+# every season from 2001; the FSA failed share so far, read against the same release date in nearby seasons,
+# adjusts that drought prior (seasons with FSA data, from 2014).
+AB_SPECS = {"d": ["agd"], "dp": ["agd", "pdsi"], "dc": ["agd", "txci"], "dpc": ["agd", "pdsi", "txci"],
+            "c": ["cd"], "cp": ["cd", "pdsi"], "cc": ["cd", "txci"], "cpc": ["cd", "pdsi", "txci"],
+            "cs": ["cds"], "csc": ["cds", "txci"], "cspc": ["cds", "pdsi", "txci"], "pc": ["pdsi", "txci"]}
+_PL_REL = {"YEAR - MAR ACREAGE": (3, 31), "YEAR - JUN ACREAGE": (6, 30), "YEAR - AUG FORECAST": (8, 12), "YEAR - SEP FORECAST": (9, 12),
+           "YEAR - OCT FORECAST": (10, 12), "YEAR - NOV FORECAST": (11, 12), "YEAR - DEC FORECAST": (12, 12), "YEAR - JAN ACREAGE": (13, 12)}
+
+
+def _lg(p):
+    p = min(max(p, 0.01), 0.97)
+    return math.log(p / (1 - p))
+
+
+def _il(z):
+    return 1 / (1 + math.exp(-z))
+
+
+def planted_at(I, y, st, D):
+    """NASS upland planted for state st as published by date D (Acreage / Crop Production); final for past
+    seasons that have no in-season figure in the file."""
+    x = I.ann[(I.ann.year == y) & (I.ann.state == st) & (I.ann.item == "upland_planted")]
+    best, key = None, None
+    for _, r in x.iterrows():
+        md = _PL_REL.get(r.period)
+        if md is None:
+            continue
+        rel = pd.Timestamp(y + (md[0] > 12), (md[0] - 1) % 12 + 1, md[1])
+        if rel <= D and (key is None or rel > key):
+            best, key = float(r.value), rel
+    if best is None:
+        best = I.planted.get((y, st)) if y < I.cur else None
+    return best
+
+
+def aband_rows(I, m, today):
+    rows = []
+    for y in range(2001, I.cur + 1):
+        D = asof(y, m, today if y == I.cur else None)
+        if y == I.cur and pd.Timestamp(y + (m < 5), m, 1) > today:
+            continue
+        w = I.weather(y, D)
+        end = min(D - pd.Timedelta(days=2), pd.Timestamp(y, 10, 31))
+        a = I.dr[(I.dr.location == "TX") & (I.dr.week >= pd.Timestamp(y, 5, 1)) & (I.dr.week <= end)]
+        rt = I.ratings(y, D)
+        cd = I.county_drought(y, D)
+        f = I.acreage(y, D, 0.0) if m not in (5, 6, 7) else {"fs_tx": np.nan, "fs_day": np.nan}
+        tpl, upl = planted_at(I, y, "TX", D), planted_at(I, y, "US", D)
+        r = {"year": y, "m": m, "agd": float((a.d2 + a.d3).mean()) if len(a) else np.nan, "pdsi": w["pdsi"],
+             "txci": rt.get("txci", np.nan), "cd": cd.get("cd_WTX_i2", np.nan), "cds": cd.get("cd_WTX_i2s", np.nan),
+             "fs": f["fs_tx"], "fs_day": f["fs_day"], "tpl": tpl, "upl": upl}
+        if y < I.cur:
+            pl, hv, pr = I.planted.get((y, "TX")), I.harv.get((y, "TX")), I.prod.get((y, "TX"))
+            upr, uplf = I.prod.get((y, "US")), I.planted.get((y, "US"))
+            r.update({"A": 1 - hv / pl if pl and hv else np.nan, "Y": pr * 480 / hv if pr and hv else np.nan,
+                      "R": (upr - pr) / (uplf - pl) if upr and pr and uplf and pl else np.nan})
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def fsa_anom(I, y, fs, day, train):
+    """FSA Texas failed share vs the same release date in the nearest seasons (logit gap): positive = more
+    failed acres reported than usual by this date. Nearest seasons only, since filing has come later since 2023."""
+    if not np.isfinite(fs) or not np.isfinite(day):
+        return np.nan
+    v = []
+    for z in sorted([z for z in train if I.fsa_path(z) is not None], key=lambda z: (abs(z - y), -z))[:CFG.get("fsa_near", 6)]:
+        p = I.fsa_path(z)
+        v.append(_lg(float(np.interp(day, p[0], p[1]))))
+    return _lg(fs) - float(np.mean(v)) if len(v) >= 3 else np.nan
+
+
+def aband_model(I, m, today, spec, use_fsa=True):
+    """Leave-one-season-out abandonment, Texas yield and rest-of-US yield for month m -> production (log million
+    bales) by season, plus the abandonment and its logit error spread."""
+    T = aband_rows(I, m, today)
+    cols = AB_SPECS[spec]
+    out = {}
+    for i, r in T.iterrows():
+        y = int(r.year)
+        tr = T[(T.year != y) & T.A.notna()].dropna(subset=cols)
+        if any(not np.isfinite(r[c]) for c in cols) or len(tr) < 8:
+            continue
+        X = np.c_[np.ones(len(tr)), tr[cols].values.astype(float)]
+        zt = np.array([_lg(a) for a in tr.A])
+        b, *_ = np.linalg.lstsq(X, zt, rcond=None)
+        z = float(b @ np.r_[1, r[cols].values.astype(float)])
+        res = zt - X @ b
+        # FSA adjustment of the drought prior: residual ~ c x (failed share vs same date, nearby seasons)
+        if use_fsa and np.isfinite(r.fs):
+            trf = [(int(q.year), q) for _, q in tr.iterrows() if np.isfinite(q.fs)]
+            xs, ys = [], []
+            for k, (zy, q) in enumerate(trf):
+                an = fsa_anom(I, zy, q.fs, q.fs_day, [w for w in T.year if w != zy and w != y and w < I.cur])
+                if np.isfinite(an):
+                    xs.append(an)
+                    ys.append(res[list(tr.year).index(zy)])
+            an0 = fsa_anom(I, y, r.fs, r.fs_day, [w for w in T.year if w != y and w < I.cur])
+            if len(xs) >= 6 and np.isfinite(an0):
+                xs, ys = np.array(xs), np.array(ys)
+                c = float(np.clip(xs @ ys / (xs @ xs), 0, 2)) if xs @ xs > 0 else 0.0
+                z += c * an0
+        A = _il(z)
+        # Texas lb per harvested acre ~ Texas condition; rest of US bales per planted acre: nearest seasons
+        ty = T[(T.year != y) & T.Y.notna() & T.txci.notna()]
+        if np.isfinite(r.txci) and len(ty) >= 8:
+            by = np.polyfit(ty.txci, np.log(ty.Y), 1)
+            Y = math.exp(np.polyval(by, r.txci))
+        else:
+            Y = float(np.median(ty.Y))
+        rr = T[(T.year != y) & T.R.notna()]
+        rr = rr.iloc[np.argsort(np.abs(rr.year.values - y))[:6]]
+        Rv = float(np.median(rr.R))
+        if not (r.tpl and r.upl):
+            continue
+        P = r.tpl * (1 - A) * Y / 480 + (r.upl - r.tpl) * Rv
+        out[y] = {"lp": math.log(P / 1e6), "A": A, "z": z, "Y": Y, "R": Rv, "tx": r.tpl * (1 - A) * Y / 480 / 1e6,
+                  "rest": (r.upl - r.tpl) * Rv / 1e6, "sig": tuple(round(float(r[c]), 4) for c in cols) + (round(float(r.fs), 4) if np.isfinite(r.fs) else None,),
+                  "Atrue": r.get("A")}
+    return out
+
+
 def evidence_table(I, years, today=None):
     """Evidence estimates (log million bales) for every season x month: regressions left-one-season-out,
     pace estimates with each season's own pace left out."""
@@ -744,6 +877,35 @@ def evidence_table(I, years, today=None):
                     c = [x for x in cols if x != "pdsi_h"]       # extreme-drought slope needs enough dry seasons
                 b = ols_fit(tr, c)
                 F.loc[idx, k] = ols_pred(b, row, c)
+    if CFG.get("acreage") == "aband":
+        F["acreage"] = np.nan
+        F["acreage_sig"] = None
+        I._aband = {}
+        for m in MONTHS:
+            if (m - 5) % 12 < (CFG.get("aband_from", 8) - 5) % 12:
+                continue
+            res = aband_model(I, m, today, CFG.get("aband_spec", "dpc"), CFG.get("aband_fsa", True))
+            I._aband[m] = res
+            for idx in F[F.m == m].index:
+                v = res.get(int(F.at[idx, "year"]))
+                if v:
+                    F.at[idx, "acreage"] = v["lp"]
+                    F.at[idx, "acreage_sig"] = str(v["sig"])
+                    F.at[idx, "ab_hat"] = v["A"]
+        if CFG.get("aband_reg"):
+            # abandonment (drought-conditioned, FSA-adjusted) as the input of a production-per-planted-acre regression,
+            # with Texas condition: yield and abandonment errors offset, which the planted x (1-A) x yield product misses
+            F["abx"] = F.txsh * F.ab_hat
+            cols = ["abx", "txcix"] if CFG["aband_reg"] == "ci" else ["abx"]
+            F["acreage"] = np.nan
+            for m in MONTHS:
+                ok = F[(F.m == m)].dropna(subset=cols)
+                tr_all = ok[ok.target.notna()]
+                if tr_all.year.nunique() < MIN_YEARS:
+                    continue
+                for idx, row in ok.iterrows():
+                    b = ols_fit(tr_all[tr_all.year != row.year], cols)
+                    F.loc[idx, "acreage"] = ols_pred(b, row, cols)
     # pace: share curves from every other season
     for k, fn in (("classing", I.classing_region if CFG["cls"] == "region" else I.classing), ("ginnings", I.ginnings)):
         F[k] = np.nan
@@ -784,7 +946,10 @@ def chain(F, years_hist):
             ev = {y: float(v) for y, v in Fm[step].items() if pd.notna(v)}
             # what the evidence is made of: the regression's inputs, or the pace estimate itself
             SP = specs()
-            sig = {y: (tuple(round(float(Fm.at[y, c]), 6) for c in SP[step]) if step in SP else str(Fm.at[y, step + "_to"])) for y in ev}
+            if step == "acreage" and CFG.get("acreage") == "aband":
+                sig = {y: Fm.at[y, "acreage_sig"] for y in ev}
+            else:
+                sig = {y: (tuple(round(float(Fm.at[y, c]), 6) for c in SP[step]) if step in SP else str(Fm.at[y, step + "_to"])) for y in ev}
             fresh = {y for y in ev if prev_ev.get((y, step)) != sig[y]}
             for y in list(fresh):                 # first evidence of the season is taken as it is
                 if y not in cur_p:
@@ -935,7 +1100,7 @@ def run(today=None):
                          "NOAA climate divisions: Palmer drought index, West Texas High Plains and Low Rolling Plains",
                          "USDA planted acres (WASDE, by report month)",
                          "NASS crop condition ratings: Texas",
-                         "USDA FSA reported acres: Texas failed share, projected to the season's final report",
+                         "Texas abandonment from Ag in Drought (Texas cotton area in D2–D4) and USDA FSA failed acres against the same date in past seasons, with NASS planted and harvested acres history",
                          "USDA AMS upland bales classed, season to date, by classing office (West Texas, South Texas, rest of US)",
                          "NASS Cotton Ginnings by state, upland running bales, with NASS harvest progress",
                          "Target: NASS final US upland production"]}
@@ -972,6 +1137,21 @@ def run(today=None):
         d["ginnings_states"] = I._gin_parts.get((cur, gt)) if gt is not None else None
         cr[MLAB[int(r.m)]] = d
     diag["current_readings"] = cr
+    # Texas abandonment for the record (best model on abandonment itself), central and 95% from leave-one-out logit errors
+    ab = {}
+    for m in MONTHS:
+        if (m - 5) % 12 < (CFG.get("aband_from", 8) - 5) % 12 or not any(F[(F.year == cur)].m == m):
+            continue
+        for spec in dict.fromkeys([CFG.get("aband_report", "dpc"), CFG.get("aband_spec", "d")]):
+            res = aband_model(I, m, today, spec, CFG.get("aband_fsa", True))
+            if cur not in res:
+                continue
+            e = np.array([v["z"] - _lg(v["Atrue"]) for y, v in res.items() if y < cur and pd.notna(v.get("Atrue"))])
+            k, sd_ = tmult(len(e)), float(np.sqrt(np.mean(e ** 2)))
+            z = res[cur]["z"]
+            ab.setdefault(MLAB[m], {})[spec] = {"central": round(_il(z), 3), "lo95": round(_il(z - k * sd_), 3), "hi95": round(_il(z + k * sd_), 3),
+                                               "tx_crop": round(res[cur]["tx"], 3), "rest": round(res[cur]["rest"], 3)}
+    diag["tx_abandonment"] = ab
     diag["cfg"] = CFG
     diag["current_steps"] = {MLAB[int(r.m)]: [(s, round(w, 3), round(math.exp(v), 3)) for s, w, v in r.steps] for _, r in F[F.year == cur].iterrows()}
     json.dump(diag, open(os.path.join(CACHE, "diagnostics.json"), "w"), indent=1, default=str)
