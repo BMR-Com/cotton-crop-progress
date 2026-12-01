@@ -28,6 +28,11 @@ def nass_weekly():
     d["v"] = pd.to_numeric(d.Value.astype(str).str.replace(",", ""), errors="coerce")
     d["week_ending"] = pd.to_datetime(d.week_ending)
     d = d.dropna(subset=["v", "week_ending"])
+    # NASS labels January–March harvest weeks inconsistently (sometimes the crop year, sometimes the
+    # new calendar year). The crop year is taken from the date: Jan–Mar weeks belong to the previous crop.
+    late = d.week_ending.dt.month <= 3
+    d["year"] = np.where(late, d.week_ending.dt.year - 1, d.week_ending.dt.year)
+    d = d.sort_values("week_ending")
     cond = d[d.short_desc.str.contains("CONDITION")].copy()
     cond["cat"] = cond.short_desc.str.extract(r"PCT (.*)$")[0]
     c = cond.pivot_table(index=["year", "state_alpha", "week_ending"], columns="cat", values="v", aggfunc="last").reset_index()
@@ -38,9 +43,15 @@ def nass_weekly():
     prog = d[d.short_desc.str.contains("PROGRESS")].copy()
     prog["stage"] = prog.short_desc.str.extract(r"PCT (.*)$")[0]
     p = prog.pivot_table(index=["year", "state_alpha", "week_ending"], columns="stage", values="v", aggfunc="last").reset_index()
+    if "HARVESTED" in p:
+        # cumulative progress cannot fall: drop isolated bad prints (e.g. Texas 27% on 31 Dec 2023 after 74%)
+        p = p.sort_values("week_ending")
+        cm = p.groupby(["year", "state_alpha"]).HARVESTED.cummax()
+        p.loc[p.HARVESTED < cm - 3, "HARVESTED"] = np.nan
     for x in (c, p):
         x.rename(columns={"state_alpha": "state"}, inplace=True)
         x["woy"] = x.week_ending.dt.isocalendar().week.astype(int)
+        x.loc[x.week_ending.dt.year > x.year, "woy"] += 52     # Jan–Mar weeks continue the season on charts
     return c, p
 
 
