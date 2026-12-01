@@ -1,15 +1,14 @@
 {
  "crop_year": 2026,
- "asof": "2026-11-30",
+ "asof": "2026-12-01",
  "unit": "million 480-lb bales, US upland",
  "latest": {
-  "month": "Nov",
-  "date": "2026-11-30",
-  "central": 11.489,
-  "lo95": 9.74,
-  "hi95": 13.552,
+  "month": "Dec",
+  "date": "2026-12-01",
+  "central": 10.548,
+  "lo95": 9.055,
+  "hi95": 12.288,
   "new_evidence": [
-   "FSA acreage",
    "Classing",
    "Ginnings"
   ],
@@ -128,6 +127,24 @@
    "hi95": 13.552,
    "new_evidence": [
     "FSA acreage",
+    "Classing",
+    "Ginnings"
+   ],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "Classing",
+    "Ginnings"
+   ]
+  },
+  {
+   "month": "Dec",
+   "date": "2026-12-01",
+   "central": 10.548,
+   "lo95": 9.055,
+   "hi95": 12.288,
+   "new_evidence": [
     "Classing",
     "Ginnings"
    ],
