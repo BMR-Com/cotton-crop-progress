@@ -255,13 +255,14 @@ def brief(res):
     if RF and RF.get("latest"):
         L = RF["latest"]
         U = (RF.get("usda") or [{}])[-1]
-        txt = (f"{'' if REFINED_HEADLINE else 'Experimental — '}refined estimate (one number updated month by month from county drought, Palmer index, ratings, FSA acreage, classing and ginnings): "
+        txt = (f"{'' if REFINED_HEADLINE else 'Experimental — '}refined estimate (one number updated month by month from county drought, Palmer index, ratings, FSA acreage, classing, ginnings and USDA's forecast): "
                f"US upland {L['central']:.2f}m bales as of {L['date']} (95% range {L['lo95']:.2f}–{L['hi95']:.2f}m)"
                + (f" vs USDA's {U['month']} upland {U['upland']:.2f}m." if U.get("upland") else "."))
         if REFINED_HEADLINE:
             pts.insert(0, f"Previous headline, kept for reference: {head}")
             head = (f"We estimate the {cur}/{(cur + 1) % 100:02d} US upland crop at {L['central']:.2f}m bales "
-                    f"(95% range {L['lo95']:.2f}–{L['hi95']:.2f}m)" + (f", against USDA's {U['month']} {U['upland']:.2f}m." if U.get("upland") else "."))
+                    f"(95% range {L['lo95']:.2f}–{L['hi95']:.2f}m)" + (f", against USDA's {U['month']} {U['upland']:.2f}m" if U.get("upland") else "")
+                    + (f"; our model alone, without USDA, says {RF['independent_latest']['central']:.2f}m." if RF.get("independent_latest") else "."))
             kpis.insert(0, {"label": "US upland — refined estimate", "value": f"{L['central']:.2f}m",
                             "delta": f"{(L['central'] / U['upland'] - 1) * 100:+.1f}% vs USDA" if U.get("upland") else None,
                             "good": L["central"] >= (U.get("upland") or 0), "sub": f"95% {L['lo95']:.2f}–{L['hi95']:.2f}m"})

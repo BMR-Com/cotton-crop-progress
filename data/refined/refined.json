@@ -5,19 +5,137 @@
  "latest": {
   "month": "Dec",
   "date": "2026-12-01",
-  "central": 12.044,
-  "lo95": 10.769,
-  "hi95": 13.469,
+  "central": 12.446,
+  "lo95": 11.612,
+  "hi95": 13.34,
   "new_evidence": [],
   "evidence": [
    "Weather",
    "Crop ratings",
    "FSA acreage",
+   "USDA",
    "Classing",
    "Ginnings"
   ]
  },
  "stages": [
+  {
+   "month": "Jul",
+   "date": "2026-07-31",
+   "central": 13.126,
+   "lo95": 10.681,
+   "hi95": 16.13,
+   "new_evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage"
+   ],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage"
+   ]
+  },
+  {
+   "month": "Aug",
+   "date": "2026-08-31",
+   "central": 13.079,
+   "lo95": 11.045,
+   "hi95": 15.489,
+   "new_evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "USDA"
+   ],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "USDA"
+   ]
+  },
+  {
+   "month": "Sep",
+   "date": "2026-09-30",
+   "central": 12.58,
+   "lo95": 11.184,
+   "hi95": 14.15,
+   "new_evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "USDA"
+   ],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "USDA"
+   ]
+  },
+  {
+   "month": "Oct",
+   "date": "2026-10-31",
+   "central": 12.626,
+   "lo95": 11.252,
+   "hi95": 14.168,
+   "new_evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "Classing",
+    "Ginnings",
+    "USDA"
+   ],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "USDA",
+    "Classing",
+    "Ginnings"
+   ]
+  },
+  {
+   "month": "Nov",
+   "date": "2026-11-30",
+   "central": 12.446,
+   "lo95": 11.179,
+   "hi95": 13.856,
+   "new_evidence": [
+    "FSA acreage",
+    "Classing",
+    "Ginnings",
+    "USDA"
+   ],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "USDA",
+    "Classing",
+    "Ginnings"
+   ]
+  },
+  {
+   "month": "Dec",
+   "date": "2026-12-01",
+   "central": 12.446,
+   "lo95": 11.612,
+   "hi95": 13.34,
+   "new_evidence": [],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "USDA",
+    "Classing",
+    "Ginnings"
+   ]
+  }
+ ],
+ "independent": [
   {
    "month": "Jul",
    "date": "2026-07-31",
@@ -125,6 +243,21 @@
    ]
   }
  ],
+ "independent_latest": {
+  "month": "Dec",
+  "date": "2026-12-01",
+  "central": 12.044,
+  "lo95": 10.769,
+  "hi95": 13.469,
+  "new_evidence": [],
+  "evidence": [
+   "Weather",
+   "Crop ratings",
+   "FSA acreage",
+   "Classing",
+   "Ginnings"
+  ]
+ },
  "usda": [
   {
    "date": "2026-05-12",
@@ -200,43 +333,47 @@
    {
     "month": "Aug",
     "date": "2025-08-31",
-    "central": 13.287,
-    "lo95": 11.039,
-    "hi95": 15.994,
+    "central": 12.942,
+    "lo95": 10.871,
+    "hi95": 15.409,
     "new_evidence": [
      "Weather",
      "Crop ratings",
-     "FSA acreage"
+     "FSA acreage",
+     "USDA"
     ],
     "evidence": [
      "Weather",
      "Crop ratings",
-     "FSA acreage"
+     "FSA acreage",
+     "USDA"
     ]
    },
    {
     "month": "Sep",
     "date": "2025-09-30",
-    "central": 13.28,
-    "lo95": 11.496,
-    "hi95": 15.34,
+    "central": 12.752,
+    "lo95": 11.331,
+    "hi95": 14.352,
     "new_evidence": [
      "Weather",
      "Crop ratings",
-     "FSA acreage"
+     "FSA acreage",
+     "USDA"
     ],
     "evidence": [
      "Weather",
      "Crop ratings",
-     "FSA acreage"
+     "FSA acreage",
+     "USDA"
     ]
    },
    {
     "month": "Oct",
     "date": "2025-10-31",
-    "central": 13.222,
-    "lo95": 11.766,
-    "hi95": 14.857,
+    "central": 13.03,
+    "lo95": 11.576,
+    "hi95": 14.667,
     "new_evidence": [
      "Weather",
      "FSA acreage",
@@ -247,6 +384,7 @@
      "Weather",
      "Crop ratings",
      "FSA acreage",
+     "USDA",
      "Classing",
      "Ginnings"
     ]
@@ -254,19 +392,21 @@
    {
     "month": "Nov",
     "date": "2025-11-30",
-    "central": 13.246,
-    "lo95": 11.742,
-    "hi95": 14.944,
+    "central": 13.423,
+    "lo95": 12.004,
+    "hi95": 15.01,
     "new_evidence": [
      "Weather",
      "Crop ratings",
      "Classing",
-     "Ginnings"
+     "Ginnings",
+     "USDA"
     ],
     "evidence": [
      "Weather",
      "Crop ratings",
      "FSA acreage",
+     "USDA",
      "Classing",
      "Ginnings"
     ]
@@ -274,18 +414,20 @@
    {
     "month": "Dec",
     "date": "2025-12-31",
-    "central": 12.888,
-    "lo95": 11.505,
-    "hi95": 14.437,
+    "central": 13.57,
+    "lo95": 12.625,
+    "hi95": 14.585,
     "new_evidence": [
      "FSA acreage",
      "Classing",
-     "Ginnings"
+     "Ginnings",
+     "USDA"
     ],
     "evidence": [
      "Weather",
      "Crop ratings",
      "FSA acreage",
+     "USDA",
      "Classing",
      "Ginnings"
     ]
@@ -293,17 +435,19 @@
    {
     "month": "Jan",
     "date": "2026-01-31",
-    "central": 13.54,
-    "lo95": 12.642,
-    "hi95": 14.502,
+    "central": 13.488,
+    "lo95": 12.902,
+    "hi95": 14.101,
     "new_evidence": [
      "Classing",
-     "Ginnings"
+     "Ginnings",
+     "USDA"
     ],
     "evidence": [
      "Weather",
      "Crop ratings",
      "FSA acreage",
+     "USDA",
      "Classing",
      "Ginnings"
     ]
@@ -316,6 +460,7 @@
   "NOAA climate divisions: Palmer drought index, West Texas High Plains and Low Rolling Plains",
   "USDA planted acres (WASDE, by report month)",
   "NASS crop condition ratings: Texas",
+  "USDA US upland production forecast (NASS Crop Production / WASDE), August to January, in the combined estimate only",
   "Texas abandonment from Ag in Drought (Texas cotton area in D2\u2013D4) and USDA FSA failed acres against the same date in past seasons, with NASS planted and harvested acres history",
   "USDA AMS upland bales classed, season to date, by classing office (West Texas, South Texas, rest of US)",
   "NASS Cotton Ginnings by state, upland running bales, with NASS harvest progress",

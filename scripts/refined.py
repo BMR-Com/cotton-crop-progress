@@ -60,8 +60,8 @@ MONTHS = [m for m in ALL_MONTHS if m >= CFG["start"] or m < 5]
 MLAB = {5: "May", 6: "Jun", 7: "Jul", 8: "Aug", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec", 1: "Jan"}
 FIRST = 2010                                     # first season with USDA planted acres by report month
 ROBUST = True                                    # winsorise errors when estimating weights (limits one-off seasons like 2017)
-STEPS = [("drought", 5), ("palmer", 5), ("ratings", 6), ("acreage", 7), ("classing", 10), ("ginnings", 10)]
-LABEL = {"drought": "Weather", "palmer": "Weather", "ratings": "Crop ratings", "acreage": "FSA acreage", "classing": "Classing", "ginnings": "Ginnings"}
+STEPS = [("drought", 5), ("palmer", 5), ("ratings", 6), ("acreage", 7), ("classing", 10), ("ginnings", 10), ("usda", 8)]
+LABEL = {"drought": "Weather", "palmer": "Weather", "ratings": "Crop ratings", "acreage": "FSA acreage", "classing": "Classing", "ginnings": "Ginnings", "usda": "USDA"}
 MIN_YEARS = 6
 
 
@@ -713,7 +713,12 @@ def weight(p, e):
     return float(np.clip((vp - c) / den, 0.0, 1.0))
 
 
-# ───────────────────────── backtest + chain ─────────────────────────
+def weight_corr(p, e):
+    vp, ve, c = robust_moments(p, e)
+    den = vp + ve - 2 * c
+    return float(np.clip((vp - c) / den, 0.0, 1.0)) if den > 1e-9 else 0.0
+
+
 # ───────────────────────── abandonment step (acreage evidence) ─────────────────────────
 # Texas production = Texas planted x (1 - abandonment) x yield per harvested acre; rest of US = planted x
 # bales per planted acre. Abandonment (NASS final, logit) from drought, Palmer and Texas condition, trained on
@@ -839,6 +844,31 @@ def aband_model(I, m, today, spec, use_fsa=True):
     return out
 
 
+_UP_REL = {"AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12, "JAN": 1}
+
+
+def usda_upland(I, y, D):
+    """USDA US upland production published by D (million bales): NASS upland forecast (Aug-Jan Crop Production),
+    else WASDE all cotton x last season's final upland/all ratio."""
+    x = I.ann[(I.ann.year == y) & (I.ann.state == "US") & (I.ann.item == "upland_prod") & I.ann.period.str.endswith("FORECAST")]
+    best, key = None, None
+    for _, r in x.iterrows():
+        mon = _UP_REL.get(r.period.replace("YEAR - ", "").replace(" FORECAST", ""))
+        if mon is None:
+            continue
+        rel = pd.Timestamp(y + (mon < 5), mon, 12)
+        if rel <= D and (key is None or rel > key):
+            best, key = float(r.value) / 1e6, rel
+    wa = wasde_at(I.W, "Production", y, D)
+    wrel = max([t for t, _ in wasde_series(I.W, "Production", y) if t <= D], default=None)
+    if best is not None and (wrel is None or key >= wrel - pd.Timedelta(days=3)):
+        return best
+    if wa is None:
+        return best
+    u, a = I.prod.get((y - 1, "US")), I.all_prod.get((y - 1, "US"))
+    return wa * (u / a) if u and a else best
+
+
 def evidence_table(I, years, today=None):
     """Evidence estimates (log million bales) for every season x month: regressions left-one-season-out,
     pace estimates with each season's own pace left out."""
@@ -906,6 +936,18 @@ def evidence_table(I, years, today=None):
                 for idx, row in ok.iterrows():
                     b = ols_fit(tr_all[tr_all.year != row.year], cols)
                     F.loc[idx, "acreage"] = ols_pred(b, row, cols)
+    # USDA upland as evidence (Aug-Jan), less its median log error at that month in the other seasons
+    F["usda_raw"] = [math.log(v) if (v := usda_upland(I, int(y), D)) else np.nan for y, D in zip(F.year, F.D)]
+    F.loc[F.m.isin([5, 6, 7]), "usda_raw"] = np.nan
+    F["usda"] = np.nan
+    F["usda_to"] = [None if pd.isna(v) else f"{v:.5f}" for v in F.usda_raw]
+    for m in MONTHS:
+        sel = (F.m == m) & F.usda_raw.notna()
+        err = (F.loc[sel, "usda_raw"] - F.loc[sel, "target"])
+        for idx in F[sel].index:
+            o = err.drop(idx).dropna()
+            if len(o) >= MIN_YEARS:
+                F.loc[idx, "usda"] = F.loc[idx, "usda_raw"] - float(np.median(o))
     # pace: share curves from every other season
     for k, fn in (("classing", I.classing_region if CFG["cls"] == "region" else I.classing), ("ginnings", I.ginnings)):
         F[k] = np.nan
@@ -927,7 +969,7 @@ def evidence_table(I, years, today=None):
     return F
 
 
-def chain(F, years_hist):
+def chain(F, years_hist, steps=None):
     """Sequential update month by month: start from last month's estimate and fold in each piece of
     evidence that carries something new this month (an input that has not changed since last month -
     ratings after the season ends, drought after October, no new FSA release - is not counted twice).
@@ -940,7 +982,7 @@ def chain(F, years_hist):
         Fm = F[F.mi == mi].set_index("year")
         cur_p = {y: post[(y, mi - 1)] for y in Fm.index if mi > 0 and (y, mi - 1) in post}
         log = {y: [] for y in Fm.index}
-        for step, m0 in STEPS:
+        for step, m0 in (steps or STEPS):
             if (m0 - 5) % 12 > (m - 5) % 12 or step not in Fm:
                 continue
             ev = {y: float(v) for y, v in Fm[step].items() if pd.notna(v)}
@@ -962,14 +1004,15 @@ def chain(F, years_hist):
                 continue
             pe = {y: cur_p[y] - Fm.target[y] for y in both}
             ee = {y: ev[y] - Fm.target[y] for y in both}
-            W_used.setdefault(mi, {})[step] = weight([pe[y] for y in both], [ee[y] for y in both])
+            wf = weight_corr if step == "usda" else weight      # USDA's errors move with ours: allow for the correlation
+            W_used.setdefault(mi, {})[step] = wf([pe[y] for y in both], [ee[y] for y in both])
             new_p = dict(cur_p)
             for y in fresh:
                 if y not in cur_p:
                     continue
                 if y in years_hist:
                     tr = [z for z in both if z != y]
-                    w = weight([pe[z] for z in tr], [ee[z] for z in tr]) if len(tr) >= MIN_YEARS else 0.0
+                    w = wf([pe[z] for z in tr], [ee[z] for z in tr]) if len(tr) >= MIN_YEARS else 0.0
                 else:
                     w = W_used[mi][step]
                 new_p[y] = cur_p[y] + w * (ev[y] - cur_p[y])
@@ -1007,6 +1050,22 @@ def band(e, row=None):
     return k * r, k * r
 
 
+def error_stats(F, years, col):
+    """By month: RMSE, mean / median absolute miss, smallest / largest miss, bias, over / under count, 95% coverage (%)."""
+    out = {}
+    for m in MONTHS:
+        x = F[(F.m == m) & F.year.isin(years) & F[col].notna() & F.target.notna()]
+        if len(x) < 4:
+            continue
+        e = (x[col] - x.target).values
+        cov = [(-band(np.delete(e, i))[1] <= e[i] <= band(np.delete(e, i))[0]) for i in range(len(e))]
+        out[MLAB[m]] = {"n": int(len(e)), "rmse": round(float(np.sqrt(np.mean(e ** 2))) * 100, 2), "mae": round(float(np.mean(np.abs(e))) * 100, 2),
+                        "median_abs": round(float(np.median(np.abs(e))) * 100, 2), "min": round(float(e.min()) * 100, 1),
+                        "max": round(float(e.max()) * 100, 1), "bias": round(float(e.mean()) * 100, 2),
+                        "over": int((e > 0).sum()), "under": int((e < 0).sum()), "cov95": round(float(np.mean(cov)), 3)}
+    return out
+
+
 def accuracy(F, years, col="post"):
     """By month: RMSE (%), R2 of the level, 95% coverage with a band set from the other seasons' errors."""
     out = {}
@@ -1036,7 +1095,10 @@ def run(today=None):
     years = list(range(FIRST, cur + 1))
     hist = [y for y in years if I.final(y)]
     F = evidence_table(I, years, today)
+    Fm_, Wmodel = chain(F, hist, [st for st in STEPS if st[0] != "usda"])      # independent: no USDA
     F, Wfull = chain(F, hist)
+    F["post_model"] = Fm_.set_index(["year", "m"]).post.reindex(list(zip(F.year, F.m))).values
+    F["steps_model"] = list(Fm_.set_index(["year", "m"]).steps.reindex(list(zip(F.year, F.m))).values)
     F["usda_all_target"] = [math.log(I.all_prod.get((y, "US")) / 1e6) if y < cur and I.all_prod.get((y, "US")) else np.nan for y in F.year]
 
     # error at each month (all past seasons) → band for the current season
@@ -1048,29 +1110,28 @@ def run(today=None):
             sd[m] = (float(np.sqrt(np.mean(e ** 2))), len(e))
             errs[m] = e
 
-    def stage_rows(y, live):
+    def stage_rows(y, live, col="post", stc="steps"):
         rows, seen = [], []
         for _, r in F[F.year == y].sort_values("mi").iterrows():
-            if pd.isna(r.post) or r.m not in sd:
+            if pd.isna(r[col]) or r.m not in sd:
                 continue
-            e = errs[r.m]
-            if not live:                                   # past season: band from the other seasons only
-                x = F[(F.m == r.m) & F.year.isin(hist) & (F.year != y) & F.post.notna()]
-                e = (x.post - x.target).values
+            x = F[(F.m == r.m) & F.year.isin(hist) & F[col].notna() & ((F.year != y) if not live else True)]
+            e = (x[col] - x.target).values           # past season: band from the other seasons only
             klo, khi = band(e)
             ev = []
-            for st, w, v in r.steps:
+            for st, w, v in r[stc]:
                 if LABEL[st] not in ev:
                     ev.append(LABEL[st])
             for e in ev:
                 if e not in seen:
                     seen.append(e)
-            rows.append({"month": MLAB[r.m], "date": r.D.strftime("%Y-%m-%d"), "central": round(math.exp(r.post), 3),
-                         "lo95": round(math.exp(r.post - klo), 3), "hi95": round(math.exp(r.post + khi), 3),
+            rows.append({"month": MLAB[r.m], "date": r.D.strftime("%Y-%m-%d"), "central": round(math.exp(r[col]), 3),
+                         "lo95": round(math.exp(r[col] - klo), 3), "hi95": round(math.exp(r[col] + khi), 3),
                          "new_evidence": ev, "evidence": list(seen)})
         return rows
 
     stages = stage_rows(cur, True)
+    independent = stage_rows(cur, True, "post_model", "steps_model")
     # what each evidence group read through, latest stage
     lastF = F[(F.year == cur)].sort_values("mi").iloc[-1]
     thru = {"drought": lastF.drought_to, "ratings": lastF.ratings_to, "fsa": lastF.fsa_rel,
@@ -1092,7 +1153,8 @@ def run(today=None):
             usda.append({"date": rel.strftime("%Y-%m-%d"), "month": rel.strftime("%b"), "upland": round(v - pima0, 3), "all": v, "basis": "wasde_less_pima"})
     latest = stages[-1] if stages else None
     out = {"crop_year": cur, "asof": today.strftime("%Y-%m-%d"), "unit": "million 480-lb bales, US upland",
-           "latest": latest, "stages": stages, "usda": usda, "inputs_through": thru,
+           "latest": latest, "stages": stages, "independent": independent,
+           "independent_latest": independent[-1] if independent else None, "usda": usda, "inputs_through": thru,
            "pima_usda": round(float(pima.sort_values("load_time").value.iloc[-1]) / 1e6, 3) if len(pima) else None,
            "compare": {"crop_year": cur - 1, "stages": stage_rows(cur - 1, False),
                        "final": round(I.final(cur - 1) / 1e6, 3) if I.final(cur - 1) else None},
@@ -1100,6 +1162,7 @@ def run(today=None):
                          "NOAA climate divisions: Palmer drought index, West Texas High Plains and Low Rolling Plains",
                          "USDA planted acres (WASDE, by report month)",
                          "NASS crop condition ratings: Texas",
+                         "USDA US upland production forecast (NASS Crop Production / WASDE), August to January, in the combined estimate only",
                          "Texas abandonment from Ag in Drought (Texas cotton area in D2–D4) and USDA FSA failed acres against the same date in past seasons, with NASS planted and harvested acres history",
                          "USDA AMS upland bales classed, season to date, by classing office (West Texas, South Texas, rest of US)",
                          "NASS Cotton Ginnings by state, upland running bales, with NASS harvest progress",
@@ -1137,6 +1200,9 @@ def run(today=None):
         d["ginnings_states"] = I._gin_parts.get((cur, gt)) if gt is not None else None
         cr[MLAB[int(r.m)]] = d
     diag["current_readings"] = cr
+    diag["weights_model_only"] = {MLAB[MONTHS[k]]: {s_: round(w, 3) for s_, w in v.items()} for k, v in Wmodel.items()}
+    diag["errors"] = {tag: {"model_only": error_stats(F, ys, "post_model"), "usda": error_stats(F, ys, "usda_raw"),
+                            "combined": error_stats(F, ys, "post")} for tag, ys in (("all", hist), ("ex2017", no17))}
     # Texas abandonment for the record (best model on abandonment itself), central and 95% from leave-one-out logit errors
     ab = {}
     for m in MONTHS:

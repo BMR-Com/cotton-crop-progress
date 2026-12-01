@@ -95,6 +95,7 @@ footer{font-size:12px;color:var(--muted);margin-top:20px}
   <div class="legend">
     <span><i style="background:var(--cur)"></i>Our estimate</span>
     <span><i style="background:var(--cone);height:10px"></i>95% range</span>
+    <span><i style="background:var(--avg);height:2px"></i>Independent (no USDA)</span>
     <span><i style="background:var(--ly);height:8px;width:8px;border-radius:50%"></i>USDA</span>
     <button class="chip" id="cone-cmp" type="button"></button>
   </div>
@@ -348,6 +349,8 @@ function renderCone(){
     if(C.final)ds.push({label:`${C.crop_year}/${String((C.crop_year+1)%100).padStart(2,'0')} final (NASS)`,data:labels.map(()=>C.final),borderColor:css('--avg'),borderWidth:1,pointRadius:0,fill:false,order:4});}
   ds.push({label:'95% high',data:at(S,'hi95').slice(0,labels.length),borderColor:'transparent',backgroundColor:css('--cone'),fill:'+1',pointRadius:0,order:3});
   ds.push({label:'95% low',data:at(S,'lo95').slice(0,labels.length),borderColor:'transparent',backgroundColor:css('--cone'),fill:false,pointRadius:0,order:3});
+  const IND=R.independent||[];
+  if(IND.length)ds.push({label:'Independent (no USDA)',data:at(IND,'central'),borderColor:css('--avg'),backgroundColor:css('--avg'),borderDash:[5,4],borderWidth:2,pointRadius:2,fill:false,order:2});
   ds.push({label:'Our estimate',data:at(S,'central').slice(0,labels.length),borderColor:css('--cur'),backgroundColor:css('--cur'),borderWidth:2.5,pointRadius:3,fill:false,order:1});
   ds.push({label:'USDA',type:'line',showLine:false,data:labels.map(m=>{const r=U.filter(x=>x.month===m).pop();return r?r.upland:null;}),pointStyle:'circle',pointRadius:5,pointHoverRadius:6,borderColor:css('--ly'),backgroundColor:css('--ly'),order:0});
   if(charts['c-cone'])charts['c-cone'].destroy();
@@ -356,17 +359,17 @@ function renderCone(){
     interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},filler:{propagate:false},
       tooltip:{backgroundColor:css('--surface'),titleColor:css('--text'),bodyColor:css('--text-2'),borderColor:grid,borderWidth:1,padding:10,
         filter:i=>i.raw!=null&&!/^(past )?(hi|lo)$|^95%/.test(i.dataset.label),
-        callbacks:{label:c=>{const i=c.dataIndex;if(c.dataset.label==='Our estimate'){const r=S.find(x=>x.month===labels[i]);return r?`Our estimate: ${f2(r.central)}m (95% ${f2(r.lo95)}–${f2(r.hi95)})`:'';}
+        callbacks:{label:c=>{const i=c.dataIndex;if(c.dataset.label==='Our estimate'||c.dataset.label==='Independent (no USDA)'){const A=c.dataset.label==='Our estimate'?S:IND,r=A.find(x=>x.month===labels[i]);return r?`${c.dataset.label}: ${f2(r.central)}m (95% ${f2(r.lo95)}–${f2(r.hi95)})`:'';}
           return `${c.dataset.label}: ${f2(c.raw)}m`;}}}},
     scales:{x:{grid:{display:false},border:{color:grid},ticks:{color:tick,font:{size:11}}},
       y:{grid:{color:grid},border:{display:false},ticks:{color:tick,font:{size:11},callback:v=>v+'m'},title:{display:true,text:'million 480-lb bales',color:tick,font:{size:11}}}}}});
-  let h=`<thead><tr><th>Month</th><th>Our estimate</th><th>95% range</th><th>USDA</th><th>Difference</th><th>Inputs added</th></tr></thead><tbody>`;
+  let h=`<thead><tr><th>Month</th><th>Our estimate</th><th>95% range</th><th>Independent (no USDA)</th><th>USDA</th><th>Difference</th><th>Inputs added</th></tr></thead><tbody>`;
   S.forEach(r=>{const u=U.filter(x=>x.month===r.month).pop(), d=u?(r.central/u.upland-1)*100:null;
-    h+=`<tr${r===L?' class="tot"':''}><td>${r.month}${r===L?` (${r.date})`:''}</td><td>${f2(r.central)}</td><td>${f2(r.lo95)}–${f2(r.hi95)}</td><td>${u?f2(u.upland):'–'}</td><td class="${d>0?'up':d<0?'down':''}">${d==null?'–':sg(d)+'%'}</td><td style="text-align:left;white-space:normal;min-width:220px">${(r.new_evidence||[]).join(', ')||'–'}</td></tr>`;});
+    h+=`<tr${r===L?' class="tot"':''}><td>${r.month}${r===L?` (${r.date})`:''}</td><td>${f2(r.central)}</td><td>${f2(r.lo95)}–${f2(r.hi95)}</td><td>${(q=>q?`${f2(q.central)} (${f2(q.lo95)}–${f2(q.hi95)})`:'–')(IND.find(x=>x.month===r.month))}</td><td>${u?f2(u.upland):'–'}</td><td class="${d>0?'up':d<0?'down':''}">${d==null?'–':sg(d)+'%'}</td><td style="text-align:left;white-space:normal;min-width:220px">${(r.new_evidence||[]).join(', ')||'–'}</td></tr>`;});
   $('#t-cone').innerHTML=h+'</tbody>';
   const T=R.inputs_through||{}, th=[['drought',T.drought],['crop ratings',T.ratings],['FSA acreage',T.fsa],['classing',T.classing],['ginnings',T.ginnings]].filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}`).join(', ');
   $('#cone-note').innerHTML=`Million 480-lb bales, US upland. Each month's estimate is dated at month end (latest: ${L.date}); USDA is the monthly WASDE/Crop Production figure for upland`+
-    (U.some(x=>x.basis==='wasde_less_pima')?' (May–July: WASDE all cotton less USDA\'s Pima estimate)':'')+`. Inputs: ${(R.variables||[]).join('; ')}.`+(th?` Latest data used: ${th}.`:'');
+    (U.some(x=>x.basis==='wasde_less_pima')?' (May–July: WASDE all cotton less USDA\'s Pima estimate)':'')+`. Our estimate combines our model with USDA's own forecast from August; the independent line is our model alone. Inputs: ${(R.variables||[]).join('; ')}.`+(th?` Latest data used: ${th}.`:'');
 }
 
 function render(){
