@@ -407,7 +407,7 @@ def chain(F, years_hist):
                 continue
             ev = {y: float(v) for y, v in Fm[step].items() if pd.notna(v)}
             # what the evidence is made of: the regression's inputs, or the pace estimate itself
-            sig = {y: (tuple(round(float(Fm.at[y, c]), 6) for c in SPECS[step]) if step in SPECS else round(ev[y], 6)) for y in ev}
+            sig = {y: (tuple(round(float(Fm.at[y, c]), 6) for c in SPECS[step]) if step in SPECS else str(Fm.at[y, step + "_to"])) for y in ev}
             fresh = {y for y in ev if prev_ev.get((y, step)) != sig[y]}
             for y in list(fresh):                 # first evidence of the season is taken as it is
                 if y not in cur_p:

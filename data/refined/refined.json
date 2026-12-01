@@ -5,13 +5,10 @@
  "latest": {
   "month": "Dec",
   "date": "2026-12-01",
-  "central": 10.548,
-  "lo95": 9.055,
-  "hi95": 12.288,
-  "new_evidence": [
-   "Classing",
-   "Ginnings"
-  ],
+  "central": 11.489,
+  "lo95": 9.863,
+  "hi95": 13.383,
+  "new_evidence": [],
   "evidence": [
    "Weather",
    "Crop ratings",
@@ -141,13 +138,10 @@
   {
    "month": "Dec",
    "date": "2026-12-01",
-   "central": 10.548,
-   "lo95": 9.055,
-   "hi95": 12.288,
-   "new_evidence": [
-    "Classing",
-    "Ginnings"
-   ],
+   "central": 11.489,
+   "lo95": 9.863,
+   "hi95": 13.383,
+   "new_evidence": [],
    "evidence": [
     "Weather",
     "Crop ratings",
@@ -350,9 +344,9 @@
    {
     "month": "Jan",
     "date": "2026-01-31",
-    "central": 13.692,
-    "lo95": 12.525,
-    "hi95": 14.967,
+    "central": 13.695,
+    "lo95": 12.542,
+    "hi95": 14.953,
     "new_evidence": [
      "Classing",
      "Ginnings"
