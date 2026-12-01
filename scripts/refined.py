@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
-One US upland crop estimate, refined month by month (May -> January).
+One US upland crop estimate, refined month by month (July -> January).
 
 Each month starts from the previous month's estimate and folds in the evidence that has arrived,
 in order of how hard it is:
-  weather   - share of Texas / US cotton area in D2-D4 drought (Mar -> Oct), West Texas Palmer index
-  ratings   - crop condition (Texas, US), from June
-  acreage   - FSA failed share in Texas and FSA reported acres vs USDA planted, from August
-  classing  - upland bales classed so far / share normally classed at this point of the harvest, from October
-  ginnings  - NASS upland bales ginned / share normally ginned at this stage of harvest (harvest-lag method
-              of model.gin_pace), from October
+  weather   - county drought intensity over West Texas cotton counties (Jun -> Aug), West Texas Palmer index
+  ratings   - crop condition (Texas)
+  acreage   - FSA Texas failed share projected to the season's final release, with Texas condition, from August
+  classing  - upland bales classed so far by region (classing offices) / share that region normally has
+              classed at this point of its harvest, from October
+  ginnings  - NASS upland bales ginned by state / share normally ginned at this stage of harvest (harvest-lag
+              method of model.gin_pace), with a crop-size term from December (big crops gin slower), from October
 All in log production. Each update weights the new evidence against the running estimate by their
 out-of-sample errors at that month in past seasons, allowing for the two being correlated
 (w = (Vp - C) / (Vp + Ve - 2C)). The 95% range at each month is the out-of-sample error of the final
 estimate at that month. Seasons are left out one at a time.
 
 Outputs: data/refined/refined.json (outputs only, merged into docs/data/crop.json by build.py).
-Diagnostics (backtest, weights): .cache/refined/diagnostics.json (not committed).
+Diagnostics (backtest, weights, evidence readings): .cache/refined/diagnostics.json (not committed).
+Target: NASS final US upland production (it matches the March WASDE upland figure closely, so it is kept).
 Run from the repo root:  python scripts/refined.py
 """
 import json, math, os, sys
@@ -32,7 +34,21 @@ import model                                    # noqa: E402
 OUT = os.path.join(load.D, "refined", "refined.json")
 CACHE = os.path.join(load.ROOT, ".cache", "refined")
 WASDE_URL = "https://raw.githubusercontent.com/BMR-Com/wasde-analytics/main/data/Cotton.json"
-MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1]
+# model switches (each kept only if it lowered leave-one-season-out errors; REFINED_CFG overrides for tests)
+CFG = {"start": 7,            # first month of the chain (July; May/June added noise, not information)
+       "fsa": "ratio",        # FSA Texas failed share projected to the season's final release: raw | ratio | nass
+       "fsa_near": 6,         # ...from the 6 nearest seasons (failed acres have been reported later since 2023)
+       "extreme": None,       # Palmer hinge / "quad" (tested, not kept: depends on 2-3 dry seasons)
+       "cls": "region",       # classing pace by region (West Texas / South Texas / rest from classing offices): us | region
+       "size": 1.0,           # crop-size term in the ginning pace (big crops gin slower), from December: 0 = off
+       "size_dec": True,
+       "size_cls": False,
+       "late": None,          # planting / boll-opening delay shift of the calendar pace (tested, not kept)
+       "band": "sym",         # sym | semi (tested, not kept: coverage fell below 95%)
+       "drought": "wtx_i2s"}  # county USDM intensity (D2 + 2xD3 + 3xD4), West Texas cotton counties, June-August
+CFG.update(json.loads(os.environ.get("REFINED_CFG", "{}")))
+ALL_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1]
+MONTHS = [m for m in ALL_MONTHS if m >= CFG["start"] or m < 5]
 MLAB = {5: "May", 6: "Jun", 7: "Jul", 8: "Aug", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec", 1: "Jan"}
 FIRST = 2010                                     # first season with USDA planted acres by report month
 ROBUST = True                                    # winsorise errors when estimating weights (limits one-off seasons like 2017)
@@ -89,6 +105,7 @@ def wasde_series(W, item, y):
 
 class Inputs:
     def __init__(self):
+        self._cls_parts, self._gin_parts = {}, {}
         self.ann = load.annual()
         self.cond, self.prog = load.nass_weekly()
         self.cur = int(self.cond.year.max())
@@ -107,8 +124,12 @@ class Inputs:
         self.prod = load.pick(self.ann, "upland_prod", final_only=True)
         self.planted = load.pick(self.ann, "upland_planted", final_only=True)
         self.all_prod = load.pick(self.ann, "all_prod", final_only=True)
+        self.harv = load.pick(self.ann, "upland_harvested", final_only=True)
         self._classing()
+        self._classing_regions()
         self._ginnings()
+        self._delays()
+        self._county_drought()
 
     # target
     def final(self, y):
@@ -132,7 +153,11 @@ class Inputs:
             pv = [v for v in [self.pdsi.get((y, 3)), self.pdsi.get((y, 2)), self.pdsi.get((y, 1))] if v is not None and np.isfinite(v)][:1] \
                 if pd.Timestamp(y, 3, 31) + pd.Timedelta(days=10) <= D else \
                 [v for v in [self.pdsi.get((y, 2)), self.pdsi.get((y, 1))] if v is not None and np.isfinite(v)][:1]
-        return {"txd2": float(tx.mean()) if len(tx) else np.nan, "usd2": float(us.mean()) if len(us) else np.nan,
+        js = w[w.week.dt.month.isin([6, 7, 8])]
+        txs = js[js.location == "TX"]
+        out_s = {"txd2s": float(txs.d2.mean()) if len(txs) else np.nan,
+                 "txi2s": float((txs.d2 + txs.d3).mean()) if len(txs) and "d3" in txs else np.nan}
+        return {**out_s, "txd2": float(tx.mean()) if len(tx) else np.nan, "usd2": float(us.mean()) if len(us) else np.nan,
                 "pdsi": float(np.mean(pv)) if pv else np.nan, "drought_to": w.week.max() if len(w) else None}
 
     # ── ratings ──
@@ -151,12 +176,83 @@ class Inputs:
     def acreage(self, y, D, lP):
         f = self.fsa[(self.fsa.crop_year == y) & (self.fsa.rel <= D)]
         if not len(f):
-            return {"fs_tx": np.nan, "fsa_ratio": np.nan, "fsa_rel": None}
+            return {"fs_tx": np.nan, "fs_us": np.nan, "fs_day": np.nan, "fsa_ratio": np.nan, "fsa_rel": None}
         f = f[f.rel == f.rel.max()]
         tx = f[f.st == "TX"]
         fs_tx = tx.failed.sum() / (tx.planted.sum() + tx.failed.sum()) if len(tx) else np.nan
+        fs_us = f.failed.sum() / (f.planted.sum() + f.failed.sum())
         tot = (f.planted.sum() + f.failed.sum()) / 1e6
-        return {"fs_tx": float(fs_tx), "fsa_ratio": float(math.log(tot) - lP) if tot > 0 else np.nan, "fsa_rel": f.rel.max()}
+        return {"fs_tx": float(fs_tx), "fs_us": float(fs_us), "fs_day": float((f.rel.max() - pd.Timestamp(y, 8, 1)).days),
+                "fsa_ratio": float(math.log(tot) - lP) if tot > 0 else np.nan, "fsa_rel": f.rel.max()}
+
+    @lru_cache(maxsize=None)
+    def fsa_path(self, y, st="TX"):
+        """(days from 1 Aug, failed share) for every FSA release of season y; None if none."""
+        f = self.fsa[self.fsa.crop_year == y]
+        if st != "US":
+            f = f[f.st == st]
+        if not len(f):
+            return None
+        g = f.groupby("rel")[["failed", "planted"]].sum()
+        return ((g.index - pd.Timestamp(y, 8, 1)).days.values.astype(float), (g.failed / (g.failed + g.planted)).values)
+
+    def fsa_final(self, y, st="TX"):
+        """Season's final FSA failed share (January release; December accepted)."""
+        p = self.fsa_path(y, st)
+        if p is None or p[0][-1] < (pd.Timestamp(y, 12, 1) - pd.Timestamp(y, 8, 1)).days:
+            return None
+        return float(p[1][-1])
+
+    def nass_aband(self, y, st="TX"):
+        h, p = self.harv.get((y, st)), self.planted.get((y, st))
+        return 1 - h / p if h and p and y < self.cur else None
+
+    def project_failed(self, y, fs, day, train, pdsi=None, st="TX"):
+        """Project the season's final failed share from an early FSA reading. Failed acres reach FSA late
+        (more so since 2023), so the reading at day d is scaled by how much other seasons' failed share grew
+        from the same day to their final release (median log ratio). 'nass' instead maps the reading (and
+        Palmer) to NASS final abandonment."""
+        if not np.isfinite(fs):
+            return np.nan
+        mode = CFG["fsa"]
+        if mode == "raw":
+            return fs
+        if mode == "ratio":
+            r = []
+            pool = [z for z in train if self.fsa_path(z, st) is not None and self.fsa_final(z, st) is not None]
+            if CFG.get("fsa_near"):                      # reporting has changed (failed acres filed later since 2023):
+                pool = sorted(pool, key=lambda z: (abs(z - y), -z))[:CFG["fsa_near"]]   # nearest seasons only
+            for z in pool:
+                p, fin = self.fsa_path(z, st), self.fsa_final(z, st)
+                if p is None or fin is None:
+                    continue
+                v = float(np.interp(day, p[0], p[1]))
+                if v > 0:
+                    r.append(math.log(fin / v))
+            if len(r) < min(5, CFG.get("fsa_near") or 5):
+                return fs
+            return float(min(fs * math.exp(np.median(r)), 0.9))
+        if mode == "nass":
+            X, Y = [], []
+            for z in train:
+                p, A = self.fsa_path(z, st), self.nass_aband(z, st)
+                if p is None or A is None:
+                    continue
+                v = float(np.interp(day, p[0], p[1]))
+                lg = lambda q: math.log(max(q, 1e-3) / (1 - min(q, 0.999)))
+                X.append([1, lg(v)] + ([self.pdsi_at(z, day)] if pdsi is not None else []))
+                Y.append(lg(A))
+            if len(Y) < 6:
+                return fs
+            b, *_ = np.linalg.lstsq(np.array(X), np.array(Y), rcond=None)
+            lg = math.log(max(fs, 1e-3) / (1 - min(fs, 0.999)))
+            z = b[0] + b[1] * lg + (b[2] * pdsi if pdsi is not None else 0)
+            return float(1 / (1 + math.exp(-z)))
+        return fs
+
+    def pdsi_at(self, y, day):
+        D = pd.Timestamp(y, 8, 1) + pd.Timedelta(days=int(day))
+        return self.weather(y, D)["pdsi"]
 
     # ── classing (US, season to date) ──
     def _classing(self):
@@ -184,6 +280,195 @@ class Inputs:
     @lru_cache(maxsize=None)
     def harvest(self, s, y):
         return model._harvest_daily(self.prog, s, y)
+
+    # ── classing by region: classing offices (West Texas = Lubbock, Lamesa, Abilene, Dumas; South Texas =
+    #    Corpus Christi; rest) where the season has the full office set, else Texas vs rest by gin state ──
+    WTX_OFFICES = ("Lubbock", "Lamesa", "Abilene", "Dumas")
+
+    def _classing_regions(self):
+        o = pd.read_csv(os.path.join(load.D, "classing", "office.csv"))
+        o["d"] = pd.to_datetime(o.report_date)
+        o["cy"] = np.where(o.d.dt.month >= 8, o.d.dt.year, o.d.dt.year - 1)
+        offs = o[o.season > 0].groupby("cy").office.agg(set)
+        ok = [y for y in offs.index if {"Abilene", "Lubbock", "Lamesa", "Memphis", "Macon", "Corpus Christi", "Dumas"} <= offs[y]]
+        o = o[o.cy.isin(ok)].copy()
+        o["reg"] = np.where(o.office.isin(self.WTX_OFFICES), "WTX", np.where(o.office == "Corpus Christi", "STX", "OTH"))
+        a = o.groupby(["cy", "reg", "d"]).season.sum().reset_index().rename(columns={"season": "bales"})
+        a["src"] = "office"
+        s = load.classing_summary()
+        u = s[(s.commodity == "Upland") & (s.period == "season") & s.st.notna() & (s.st != "US")].copy()
+        u["reg"] = np.where(u.st == "TX", "TX", "OTH")
+        b = u.groupby(["crop_year", "reg", "week_end"]).bales.sum().reset_index().rename(columns={"crop_year": "cy", "week_end": "d"})
+        b["src"] = "state"
+        c = pd.concat([a, b], ignore_index=True)
+        c = c[c.bales > 0].sort_values(["src", "cy", "reg", "d"])
+        c["bales"] = c.groupby(["src", "cy", "reg"]).bales.cummax()
+        self.creg = c
+        self.creg_last = c.groupby(["src", "cy"]).d.max()
+
+    @lru_cache(maxsize=None)
+    def creg_curve(self, src, y, reg):
+        """Share of the region's season total classed on each day from 1 Aug (complete past seasons only)."""
+        if (src, y) not in self.creg_last.index or y >= self.cur or self.creg_last[(src, y)] < pd.Timestamp(y + 1, 2, 1):
+            return None
+        x = self.creg[(self.creg.src == src) & (self.creg.cy == y) & (self.creg.reg == reg)]
+        if not len(x):
+            return None
+        d0 = pd.Timestamp(y, 8, 1)
+        tot = float(x.bales.max())
+        v = np.maximum.accumulate(np.interp(np.arange(model._GRID), np.r_[0, (x.d - d0).dt.days.values], np.r_[0, x.bales.values / tot]))
+        return v, tot
+
+    def classing_region(self, y, D, train):
+        """US upland from classing by region: each region's bales classed so far / share that region normally
+        has classed at this stage of its harvest (Texas harvest for Texas regions, US harvest otherwise, one week
+        lag), summed, then x the usual ratio of NASS upland to bales classed."""
+        src = "office" if ("office", y) in self.creg_last.index else "state" if ("state", y) in self.creg_last.index else None
+        if src is None:
+            return np.nan, None
+        X = self.creg[(self.creg.src == src) & (self.creg.cy == y) & (self.creg.d + pd.Timedelta(days=1) <= D)]
+        if not len(X):
+            return np.nan, None
+        t = X.d.max()
+        i = (t - pd.Timestamp(y, 8, 1)).days
+        if i < 0 or i >= model._GRID:
+            return np.nan, None
+        tr = [z for z in train if self.creg_curve(src, z, "OTH") is not None]
+        if len(tr) < 5:
+            return np.nan, t
+        regs = sorted(set(self.creg[(self.creg.src == src)].reg))
+        tot_norm = {z: sum(self.creg_curve(src, z, r)[1] for r in regs if self.creg_curve(src, z, r) is not None) for z in tr}
+        est, cover, parts = 0.0, 0.0, {}
+        for r in regs:
+            xr = X[(X.reg == r) & (X.d == t)]
+            if not len(xr):
+                continue
+            cum = float(xr.bales.iloc[0])
+            hs = "TX" if r in ("WTX", "STX", "TX") else "US"
+            per = self.matched_share(lambda z: (self.creg_curve(src, z, r) or (None,))[0], hs, y, i, tr, lag=7)
+            if len(per) < 4:
+                continue
+            fins = {z: self.creg_curve(src, z, r)[1] for z in per}
+            share = self.size_share(per, fins, cum, reg=r, y=y, t=t) if CFG.get("size_cls") else self.size_share(per, fins, cum)
+            if share < 0.10:
+                continue
+            ns = float(np.median([fins[z] / tot_norm[z] for z in per]))
+            est += cum / share
+            cover += ns
+            parts[r] = cum / share
+        if cover < 0.30:
+            return np.nan, t
+        ks = [self.final(z) / tot_norm[z] for z in tr if self.final(z)]
+        k = float(np.median(ks))
+        self._cls_parts[(y, t)] = {r: v * k / 1e6 for r, v in parts.items()}
+        return math.log(est / cover * k / 1e6), t
+
+    def matched_share(self, curve, hs, y, i, train, lag=7, late_ok=True):
+        """{season: share of its final reached at the matching point}: matched on harvest progress (lagged)
+        when harvest has started, otherwise by calendar date shifted by the planting delay (CFG late)."""
+        hc = self.harvest(hs, y)
+        hk = hc[max(i - lag, 0)] if hc is not None else None
+        per = {}
+        for z in train:
+            v = curve(z)
+            if v is None:
+                continue
+            hz = self.harvest(hs, z)
+            if hk is not None and hk >= 3 and hz is not None:
+                j = int(np.searchsorted(hz, hk))
+                if j < model._GRID and v[min(j + lag, model._GRID - 1)] > 0:
+                    per[z] = float(v[min(j + lag, model._GRID - 1)])
+            else:
+                ii = int(np.clip(i - (self.delay(hs, y, z) if late_ok else 0), 0, model._GRID - 1))
+                if v[ii] > 0:
+                    per[z] = float(v[ii])
+        return per
+
+    def pdsi_season(self, y):
+        v = [self.pdsi.get((y, m)) for m in (6, 7, 8, 9)]
+        v = [x for x in v if x is not None and np.isfinite(x)]
+        return float(np.mean(v)) if v else np.nan
+
+    def size_share(self, per, fins, cum, reg=None, y=None, t=None):
+        """Median share, or with CFG size > 0 the share adjusted for crop size (big crops class/gin slower):
+        log share_z = a + b log(final_z / median final), solved with the current season's own implied size."""
+        z = list(per)
+        ls = np.log([per[k] for k in z])
+        if CFG.get("size_pdsi") and reg in ("TX", "WTX") and y is not None and len(z) >= 6:
+            # West Texas crop size proxy known in season: Palmer index Jun-Sep (wet = big crop = slower pace)
+            px = np.array([self.pdsi_season(k) for k in z])
+            ok = np.isfinite(px)
+            py = self.pdsi_season(y)
+            if ok.sum() >= 6 and np.isfinite(py):
+                c = float(np.clip(np.polyfit(px[ok], ls[ok], 1)[0], -0.2, 0.0))
+                a = float(np.median(ls[ok] - c * px[ok]))
+                return float(math.exp(a + c * py))
+        late = t is not None and pd.Timestamp(t).month in (12, 1, 2, 3, 4)
+        if CFG["size"] <= 0 or len(z) < 6 or float(np.exp(np.median(ls))) < CFG.get("size_min", 0.0) \
+                or (CFG.get("size_dec") and not late):
+            return float(np.exp(np.median(ls)))
+        med = float(np.median([fins[k] for k in z]))
+        lz = np.log([fins[k] / med for k in z])
+        b = float(np.polyfit(lz, ls, 1)[0]) * CFG["size"]
+        b = float(np.clip(b, -0.6, 0.0))
+        a = float(np.median(ls - b * lz))
+        # cum / share = est, share = exp(a + b log(est/med))  ->  log est = (log cum - a + b log med) / (1 + b)
+        lest = (math.log(cum) - a + b * math.log(med)) / (1 + b)
+        return float(math.exp(a + b * (lest - math.log(med))))
+
+    # ── planting delay (days) vs another season, for the calendar part of the pace ──
+    def _delays(self):
+        p = self.prog
+        out = {}
+        for col, key in (("PLANTED", "planted"), ("BOLLS OPENING", "bolls")):
+            if col not in p:
+                continue
+            for (s, y), x in p.dropna(subset=[col]).groupby(["state", "year"]):
+                x = x.sort_values("week_ending")
+                if x[col].max() < 50 or x[col].min() > 50:
+                    continue
+                d = np.interp(50, x[col].values, (x.week_ending - pd.Timestamp(y, 1, 1)).dt.days.values)
+                out[(key, s, y)] = float(d)
+        self._dl = out
+
+    def delay(self, s, y, z):
+        k = CFG.get("late")
+        if not k:
+            return 0
+        a, b = self._dl.get((k, s, y)), self._dl.get((k, s, z))
+        if a is None or b is None:
+            a, b = self._dl.get((k, "US", y)), self._dl.get((k, "US", z))
+        return int(round(a - b)) if a is not None and b is not None else 0
+
+    # ── county-level drought (USDM counties weighted by FSA cotton acres, by region) ──
+    def _county_drought(self):
+        p = os.path.join(load.D, "drought", "usdm_cotton_region.csv")
+        self.cdr = None
+        if os.path.exists(p):
+            c = pd.read_csv(p)
+            c["week"] = pd.to_datetime(c.week)
+            c["i2"] = c.d2 + c.d3 + c.d4                  # = D2 + 2 x D3 + 3 x D4 (categories)
+            c["dsci"] = c.d0 + c.d1 + c.d2 + c.d3 + c.d4
+            self.cdr = c
+
+    def county_drought(self, y, D):
+        if self.cdr is None:
+            return {}
+        end = min(D - pd.Timedelta(days=2), pd.Timestamp(y, 10, 31))
+        w = self.cdr[(self.cdr.week >= pd.Timestamp(y, 3, 1)) & (self.cdr.week <= end)]
+        out = {}
+        for reg, g in w.groupby("region"):
+            out[f"cd_{reg}_d2"] = float(g.d2.mean())
+            out[f"cd_{reg}_i2"] = float(g.i2.mean())
+            out[f"cd_{reg}_dsci"] = float(g.dsci.mean())
+            # late-season weight: June–August only (when abandonment and yield are set)
+            gs = g[g.week.dt.month.isin([6, 7, 8])]
+            out[f"cd_{reg}_i2s"] = float(gs.i2.mean()) if len(gs) else np.nan
+            out[f"cd_{reg}_ac"] = float(g.acres.iloc[-1])
+        us = out.get("cd_US_ac")
+        for reg in ("WTX", "RTX", "SW", "DELTA", "SE", "WEST"):
+            out[f"sh_{reg}"] = out.get(f"cd_{reg}_ac", 0.0) / us if us else np.nan
+        return out
 
     @lru_cache(maxsize=None)
     def cls_share_daily(self, y):
@@ -252,6 +537,46 @@ class Inputs:
         self.gin_final = w[w.period == "MAY"].groupby(["year", "state"]).up.max()
         self.gin_states = sorted(set(w.state))
 
+    @lru_cache(maxsize=None)
+    def gin_curve(self, s, y):
+        return model._gin_share_daily(self.gin, s, y)
+
+    def gin_share_at(self, s, y, t, past):
+        """{season: share of its final ginned at the matching point} - model.gin_pace (harvest progress with a lag
+        that lengthens through the season; calendar share blended in from December), with the calendar part
+        shifted by the planting delay when CFG late is set."""
+        i = (pd.Timestamp(t) - pd.Timestamp(y, 8, 1)).days
+        if i < 0 or i >= model._GRID:
+            return {}
+        sc = {z: self.gin_curve(s, z) for z in past}
+        sc = {z: v for z, v in sc.items() if v is not None}
+        cal = {}
+        for z, v in sc.items():
+            ii = int(np.clip(i - self.delay(s, y, z), 0, model._GRID - 1))
+            if v[ii] > 0:
+                cal[z] = float(v[ii])
+        stage = model._gin_stage(t)
+        k = model.GIN_LAG[stage]
+        hc = self.harvest(s, y)
+        hv = {}
+        if hc is not None:
+            hk = hc[max(i - 7 * k, 0)]
+            if hk >= 3:
+                for z, v in sc.items():
+                    hz = self.harvest(s, z)
+                    if hz is None:
+                        continue
+                    j = int(np.searchsorted(hz, hk))
+                    if j < model._GRID and v[min(j + 7 * k, model._GRID - 1)] > 0:
+                        hv[z] = float(v[min(j + 7 * k, model._GRID - 1)])
+        if len(cal) < 4:
+            return {}
+        if len(hv) < 4:
+            return cal
+        if stage in ("dec", "late"):
+            return {z: math.sqrt(hv[z] * cal[z]) for z in hv if z in cal}
+        return hv
+
     def ginnings(self, y, D, train):
         x = self.gin[(self.gin.year == y) & (self.gin.period != "MAY") & (self.gin.ref_date + pd.Timedelta(days=8) <= D)]
         if not len(x):
@@ -259,7 +584,7 @@ class Inputs:
         t = x.ref_date.max()
         past = [z for z in train if (z, "TX") in self.gin_final.index]
         near = sorted(past, key=lambda z: abs(z - y))[:6]
-        est, cover = 0.0, 0.0
+        est, cover, parts = 0.0, 0.0, {}
         for s in self.gin_states:
             ps = [self.prod.get((z, s)) / self.prod.get((z, "US")) for z in near if self.prod.get((z, s)) and self.prod.get((z, "US"))]
             if not ps:
@@ -268,24 +593,48 @@ class Inputs:
             if ns < 0.005:
                 continue
             uc = x[(x.state == s) & (x.ref_date == t)].up
-            if not len(uc):
+            if not len(uc) or float(uc.iloc[0]) <= 0:
                 continue
-            gp = model.gin_pace(self.gin, self.prog, s, y, t, past)
-            if not gp or gp["share"] < 0.10:
+            per = self.gin_share_at(s, y, t, past)
+            if len(per) < 4:
+                continue
+            fins = {z: float(self.gin_final[(z, s)]) for z in per if (z, s) in self.gin_final.index}
+            per = {z: v for z, v in per.items() if z in fins}
+            if len(per) < 4:
+                continue
+            share = self.size_share(per, fins, float(uc.iloc[0]), reg=s, y=y, t=t)
+            if share < 0.10:
                 continue
             ks = [self.prod.get((z, s)) / self.gin_final[(z, s)] for z in near if (z, s) in self.gin_final.index and self.prod.get((z, s)) and self.gin_final[(z, s)] > 1000]
             if len(ks) < 3:
                 continue
-            est += float(uc.iloc[0]) / gp["share"] * float(np.median(ks))
+            v = float(uc.iloc[0]) / share * float(np.median(ks))
+            est += v
             cover += ns
+            parts[s] = v / 1e6
         if cover < 0.30:
             return np.nan, t
+        self._gin_parts[(y, t)] = parts
         return math.log(est / cover / 1e6), t
 
 
 # ───────────────────────── evidence models ─────────────────────────
-SPECS = {k: v.split(",") for k, v in json.loads(os.environ.get("REFINED_SPECS", "{}")).items()} or \
-    {"drought": ["txd2x"], "palmer": ["pdsi"], "ratings": ["txcix"], "acreage": ["fs_txx"]}
+SPECS_DROUGHT = {"agd": ["txd2x"],                        # Ag in Drought: TX cotton-area D2-D4 x TX share
+                 "us_d2": ["cd_US_d2"], "us_i2": ["cd_US_i2"], "us_dsci": ["cd_US_dsci"],
+                 "wtx_i2": ["wtx_i2x"], "wtx_d2": ["wtx_d2x"],
+                 "reg_i2": ["reg_i2"], "wtx_oth_i2": ["wtx_i2x", "oth_i2x"],
+                 "wtx_i2s": ["wtx_i2sx"], "agd_s": ["txd2sx"], "agd_i2s": ["txi2sx"], "us_i2s": ["cd_US_i2s"], "agd_wtx": ["txd2x", "wtx_i2x"]}
+
+
+def specs():
+    sp = {"drought": SPECS_DROUGHT[CFG["drought"]], "palmer": ["pdsi"] + (["pdsi_h"] if CFG.get("extreme") is not None else []),
+          "ratings": ["txcix"], "acreage": ["fs_txx", "txcix"]}   # FSA abandonment + Texas condition for yield
+    env = {k: v.split(",") for k, v in json.loads(os.environ.get("REFINED_SPECS", "{}")).items()}
+    sp.update(env)
+    return sp
+
+
+SPECS = specs()
 WMODE = os.environ.get("REFINED_WMODE", "indep")
 
 
@@ -298,8 +647,24 @@ def features(I, y, m, today=None, train=None):
     r = {"year": y, "m": m, "D": D, "lP": lP, "txsh": I.tx_share(y)}
     r.update(I.weather(y, D))
     r.update(I.ratings(y, D) if m != 5 else {"txci": np.nan, "usci": np.nan, "txpvp": np.nan, "uspvp": np.nan, "ratings_to": None})
-    r.update(I.acreage(y, D, lP) if m not in (5, 6, 7) else {"fs_tx": np.nan, "fsa_ratio": np.nan, "fsa_rel": None})
+    r.update(I.acreage(y, D, lP) if m not in (5, 6, 7) else {"fs_tx": np.nan, "fs_us": np.nan, "fs_day": np.nan, "fsa_ratio": np.nan, "fsa_rel": None})
+    r["fs_tx_raw"] = r["fs_tx"]
+    r.update(I.county_drought(y, D))
     r["txd2x"] = r["txsh"] * r["txd2"]
+    r["txd2sx"] = r["txsh"] * r["txd2s"]
+    r["txi2sx"] = r["txsh"] * r["txi2s"]
+    if "cd_WTX_i2" in r:
+        r["wtx_i2x"] = r.get("sh_WTX", np.nan) * r["cd_WTX_i2"]
+        r["wtx_d2x"] = r.get("sh_WTX", np.nan) * r["cd_WTX_d2"]
+        r["wtx_i2sx"] = r.get("sh_WTX", np.nan) * r["cd_WTX_i2s"]
+        oth = [g for g in ("RTX", "SW", "DELTA", "SE", "WEST") if f"cd_{g}_i2" in r]
+        r["oth_i2x"] = sum(r.get(f"sh_{g}", 0) * r[f"cd_{g}_i2"] for g in oth)
+        r["reg_i2"] = r["wtx_i2x"] + r["oth_i2x"]
+    ex = CFG.get("extreme")
+    if ex == "quad":                                   # smooth: extra curvature on the dry side, no threshold
+        r["pdsi_h"] = -min(r["pdsi"], 0.0) ** 2 / 4 if np.isfinite(r["pdsi"]) else np.nan
+    else:
+        r["pdsi_h"] = min(r["pdsi"] - ex, 0.0) if ex is not None and np.isfinite(r["pdsi"]) else np.nan
     r["txcix"] = r["txsh"] * r["txci"]
     r["fs_txx"] = r["txsh"] * r["fs_tx"]
     T = I.final(y)
@@ -354,7 +719,15 @@ def evidence_table(I, years, today=None):
                 rows.append(f)
     F = pd.DataFrame(rows)
     hist = sorted(F[F.target.notna()].year.unique())
-    for k, cols in SPECS.items():
+    SP = specs()
+    # FSA: project the season's final Texas failed share from the reading so far (other seasons only)
+    for idx, row in F[F.fs_tx_raw.notna()].iterrows():
+        train = [z for z in hist if z != row.year]
+        F.loc[idx, "fs_tx"] = I.project_failed(int(row.year), float(row.fs_tx_raw), float(row.fs_day), train,
+                                               pdsi=float(row.pdsi) if CFG.get("fsa_pdsi") else None)
+        F.loc[idx, "fs_us_proj"] = I.project_failed(int(row.year), float(row.fs_us), float(row.fs_day), train, st="US")
+    F["fs_txx"] = F.txsh * F.fs_tx
+    for k, cols in SP.items():
         F[k] = np.nan
         for m in MONTHS:
             Fm = F[F.m == m]
@@ -366,10 +739,13 @@ def evidence_table(I, years, today=None):
                 continue
             for idx, row in ok.iterrows():
                 tr = tr_all[tr_all.year != row.year]
-                b = ols_fit(tr, cols)
-                F.loc[idx, k] = ols_pred(b, row, cols)
+                c = cols
+                if "pdsi_h" in cols and (tr.pdsi_h < 0).sum() < CFG.get("extreme_min", 3):
+                    c = [x for x in cols if x != "pdsi_h"]       # extreme-drought slope needs enough dry seasons
+                b = ols_fit(tr, c)
+                F.loc[idx, k] = ols_pred(b, row, c)
     # pace: share curves from every other season
-    for k, fn in (("classing", I.classing), ("ginnings", I.ginnings)):
+    for k, fn in (("classing", I.classing_region if CFG["cls"] == "region" else I.classing), ("ginnings", I.ginnings)):
         F[k] = np.nan
         F[k + "_to"] = None
         for idx, row in F[F.m.isin([10, 11, 12, 1])].iterrows():
@@ -403,11 +779,12 @@ def chain(F, years_hist):
         cur_p = {y: post[(y, mi - 1)] for y in Fm.index if mi > 0 and (y, mi - 1) in post}
         log = {y: [] for y in Fm.index}
         for step, m0 in STEPS:
-            if MONTHS.index(m0) > mi or step not in Fm:
+            if (m0 - 5) % 12 > (m - 5) % 12 or step not in Fm:
                 continue
             ev = {y: float(v) for y, v in Fm[step].items() if pd.notna(v)}
             # what the evidence is made of: the regression's inputs, or the pace estimate itself
-            sig = {y: (tuple(round(float(Fm.at[y, c]), 6) for c in SPECS[step]) if step in SPECS else str(Fm.at[y, step + "_to"])) for y in ev}
+            SP = specs()
+            sig = {y: (tuple(round(float(Fm.at[y, c]), 6) for c in SP[step]) if step in SP else str(Fm.at[y, step + "_to"])) for y in ev}
             fresh = {y for y in ev if prev_ev.get((y, step)) != sig[y]}
             for y in list(fresh):                 # first evidence of the season is taken as it is
                 if y not in cur_p:
@@ -451,6 +828,20 @@ def tmult(n):
         return 2.0 * sqrt(1 + 1 / n)
 
 
+def band(e, row=None):
+    """(lower, upper) half-widths in log terms from other seasons' errors e = estimate - final.
+    sym: t x RMSE both sides. semi: each side from the errors on that side (upper from under-estimates)."""
+    e = np.asarray(e, float)
+    n = len(e)
+    k = tmult(n)
+    if CFG["band"] == "semi" and n >= 8:
+        lo = math.sqrt(2 * np.mean(np.maximum(e, 0) ** 2))
+        hi = math.sqrt(2 * np.mean(np.minimum(e, 0) ** 2))
+        return k * lo, k * hi
+    r = float(np.sqrt(np.mean(e ** 2)))
+    return k * r, k * r
+
+
 def accuracy(F, years, col="post"):
     """By month: RMSE (%), R2 of the level, 95% coverage with a band set from the other seasons' errors."""
     out = {}
@@ -462,13 +853,14 @@ def accuracy(F, years, col="post"):
         rmse = float(np.sqrt(np.mean(e ** 2)))
         P, T = np.exp(x[col].values), np.exp(x.target.values)
         r2 = float(1 - np.sum((P - T) ** 2) / np.sum((T - T.mean()) ** 2))
-        cov = []
+        cov, wid = [], []
         for i in range(len(e)):
-            o = np.delete(e, i)
-            s = float(np.sqrt(np.mean(o ** 2)))
-            cov.append(abs(e[i]) <= tmult(len(o)) * s)
+            lo, hi = band(np.delete(e, i))
+            cov.append(-hi <= e[i] <= lo)
+            wid.append(lo + hi)
         out[MLAB[m]] = {"n": int(len(e)), "rmse_pct": round(rmse * 100, 2), "mae_pct": round(float(np.mean(np.abs(e))) * 100, 2),
-                        "bias_pct": round(float(np.mean(e)) * 100, 2), "r2": round(r2, 3), "cov95": round(float(np.mean(cov)), 3)}
+                        "bias_pct": round(float(np.mean(e)) * 100, 2), "r2": round(r2, 3), "cov95": round(float(np.mean(cov)), 3),
+                        "width_pct": round(float(np.mean(wid)) * 100, 1)}
     return out
 
 
@@ -483,24 +875,24 @@ def run(today=None):
     F["usda_all_target"] = [math.log(I.all_prod.get((y, "US")) / 1e6) if y < cur and I.all_prod.get((y, "US")) else np.nan for y in F.year]
 
     # error at each month (all past seasons) → band for the current season
-    sd = {}
+    sd, errs = {}, {}
     for mi, m in enumerate(MONTHS):
         x = F[(F.m == m) & F.year.isin(hist) & F.post.notna()]
         if len(x) >= MIN_YEARS:
             e = (x.post - x.target).values
             sd[m] = (float(np.sqrt(np.mean(e ** 2))), len(e))
+            errs[m] = e
 
     def stage_rows(y, live):
         rows, seen = [], []
         for _, r in F[F.year == y].sort_values("mi").iterrows():
             if pd.isna(r.post) or r.m not in sd:
                 continue
-            s, n = sd[r.m]
+            e = errs[r.m]
             if not live:                                   # past season: band from the other seasons only
                 x = F[(F.m == r.m) & F.year.isin(hist) & (F.year != y) & F.post.notna()]
                 e = (x.post - x.target).values
-                s, n = float(np.sqrt(np.mean(e ** 2))), len(e)
-            k = tmult(n) * s
+            klo, khi = band(e)
             ev = []
             for st, w, v in r.steps:
                 if LABEL[st] not in ev:
@@ -509,7 +901,7 @@ def run(today=None):
                 if e not in seen:
                     seen.append(e)
             rows.append({"month": MLAB[r.m], "date": r.D.strftime("%Y-%m-%d"), "central": round(math.exp(r.post), 3),
-                         "lo95": round(math.exp(r.post - k), 3), "hi95": round(math.exp(r.post + k), 3),
+                         "lo95": round(math.exp(r.post - klo), 3), "hi95": round(math.exp(r.post + khi), 3),
                          "new_evidence": ev, "evidence": list(seen)})
         return rows
 
@@ -539,12 +931,12 @@ def run(today=None):
            "pima_usda": round(float(pima.sort_values("load_time").value.iloc[-1]) / 1e6, 3) if len(pima) else None,
            "compare": {"crop_year": cur - 1, "stages": stage_rows(cur - 1, False),
                        "final": round(I.final(cur - 1) / 1e6, 3) if I.final(cur - 1) else None},
-           "variables": ["US Drought Monitor: share of Texas and US cotton area in D2–D4, March to October",
+           "variables": ["US Drought Monitor by county (D2–D4 intensity), weighted by FSA cotton acres: West Texas cotton counties, June to August",
                          "NOAA climate divisions: Palmer drought index, West Texas High Plains and Low Rolling Plains",
                          "USDA planted acres (WASDE, by report month)",
-                         "NASS crop condition ratings: Texas and US",
-                         "USDA FSA reported acres: Texas failed share and US reported acres",
-                         "USDA AMS upland bales classed, season to date",
+                         "NASS crop condition ratings: Texas",
+                         "USDA FSA reported acres: Texas failed share, projected to the season's final report",
+                         "USDA AMS upland bales classed, season to date, by classing office (West Texas, South Texas, rest of US)",
                          "NASS Cotton Ginnings by state, upland running bales, with NASS harvest progress",
                          "Target: NASS final US upland production"]}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
@@ -570,6 +962,17 @@ def run(today=None):
         tab[c] = np.exp(tab[c]).round(3)
     diag["by_season"] = {int(y): {MLAB[int(r.m)]: {c: (None if pd.isna(r[c]) else float(r[c])) for c in ["post", "drought", "palmer", "ratings", "acreage", "classing", "ginnings"]}
                                   | {"final": float(r.target)} for _, r in g.iterrows()} for y, g in tab.groupby("year")}
+    cr = {}
+    for _, r in F[F.year == cur].iterrows():
+        d = {k: (round(math.exp(r[k]), 3) if pd.notna(r.get(k)) else None) for k in ("drought", "palmer", "ratings", "acreage", "classing", "ginnings")}
+        d.update({"fs_tx_raw": r.get("fs_tx_raw"), "fs_tx_proj": r.get("fs_tx"), "fs_us_raw": r.get("fs_us"), "fs_us_proj": r.get("fs_us_proj"),
+                  "pdsi": r.get("pdsi"), "wtx_i2s": r.get("cd_WTX_i2s"), "us_i2s": r.get("cd_US_i2s"), "txci": r.get("txci"), "planted": math.exp(r.lP)})
+        ct, gt = r.get("classing_to"), r.get("ginnings_to")
+        d["classing_regions"] = I._cls_parts.get((cur, ct)) if ct is not None else None
+        d["ginnings_states"] = I._gin_parts.get((cur, gt)) if gt is not None else None
+        cr[MLAB[int(r.m)]] = d
+    diag["current_readings"] = cr
+    diag["cfg"] = CFG
     diag["current_steps"] = {MLAB[int(r.m)]: [(s, round(w, 3), round(math.exp(v), 3)) for s, w, v in r.steps] for _, r in F[F.year == cur].iterrows()}
     json.dump(diag, open(os.path.join(CACHE, "diagnostics.json"), "w"), indent=1, default=str)
     F.to_pickle(os.path.join(CACHE, "table.pkl"))

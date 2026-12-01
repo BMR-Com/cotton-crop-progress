@@ -255,7 +255,7 @@ def brief(res):
     if RF and RF.get("latest"):
         L = RF["latest"]
         U = (RF.get("usda") or [{}])[-1]
-        txt = (f"{'' if REFINED_HEADLINE else 'Experimental — '}refined estimate (one number updated month by month from weather, ratings, FSA acreage, classing and ginnings): "
+        txt = (f"{'' if REFINED_HEADLINE else 'Experimental — '}refined estimate (one number updated month by month from county drought, Palmer index, ratings, FSA acreage, classing and ginnings): "
                f"US upland {L['central']:.2f}m bales as of {L['date']} (95% range {L['lo95']:.2f}–{L['hi95']:.2f}m)"
                + (f" vs USDA's {U['month']} upland {U['upland']:.2f}m." if U.get("upland") else "."))
         if REFINED_HEADLINE:
@@ -296,7 +296,7 @@ def wasde_us(cur):
     return out
 
 
-REFINED_HEADLINE = False          # refined estimate is experimental: it did not beat the headline at most stages out of sample
+REFINED_HEADLINE = True           # refined estimate leads: it beat the previous headline out of sample at most stages (Aug-Jan)
 REFINED = os.path.join(load.D, "refined", "refined.json")
 DROUGHT_MODEL_URL = "https://raw.githubusercontent.com/BMR-Com/Cotton-Texas-Drought-analysis/main/docs/model.json"
 

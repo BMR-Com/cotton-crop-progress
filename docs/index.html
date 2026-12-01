@@ -337,9 +337,9 @@ function renderCone(){
   const C=R.compare||{}, cmpOK=C.stages&&C.stages.length;
   const b=$('#cone-cmp'); if(cmpOK){b.textContent=`Show ${C.crop_year}/${String((C.crop_year+1)%100).padStart(2,'0')} for comparison`;b.classList.toggle('on',coneCmp);
     b.onclick=()=>{coneCmp=!coneCmp;renderCone();};}else b.style.display='none';
-  const at=(arr,k)=>M.map(m=>{const r=arr.find(x=>x.month===m);return r?r[k]:null;});
-  const S=R.stages, n=Math.max(S.length, coneCmp&&cmpOK?C.stages.length:0, U.length?M.indexOf(U[U.length-1].month)+1:0);
-  const labels=M.slice(0,Math.max(n,S.length));
+  const S=R.stages, i0=Math.max(0,M.indexOf(S[0].month)), last=x=>x&&x.length?M.indexOf(x[x.length-1].month)+1:0;
+  const labels=M.slice(i0,Math.max(last(S), coneCmp&&cmpOK?last(C.stages):0, last(U), i0+1));
+  const at=(arr,k)=>labels.map(m=>{const r=arr.find(x=>x.month===m);return r?r[k]:null;});
   const ds=[];
   if(coneCmp&&cmpOK){const cs=C.stages;
     ds.push({label:'past hi',data:at(cs,'hi95').slice(0,labels.length),borderColor:'transparent',backgroundColor:css('--cone-past'),fill:'+1',pointRadius:0,order:5});

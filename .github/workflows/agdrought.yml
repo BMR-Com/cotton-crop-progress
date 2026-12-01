@@ -18,6 +18,8 @@ jobs:
         with: {python-version: '3.11'}
       - run: pip install requests pandas pdfplumber
       - run: python scripts/fetch_agdrought.py || { echo "::error::drought fetch failed"; echo x >> "$RUNNER_TEMP/failed"; }
+      - name: County drought (USDM counties) weighted by FSA cotton acres, by cotton region
+        run: timeout 30m python scripts/fetch_usdm_county.py || { echo "::error::county drought fetch failed"; echo x >> "$RUNNER_TEMP/failed"; }
       - run: python scripts/fetch_awp.py || { echo "::error::AWP fetch failed"; echo x >> "$RUNNER_TEMP/failed"; }
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
