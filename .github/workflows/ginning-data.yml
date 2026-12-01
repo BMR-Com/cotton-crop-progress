@@ -27,6 +27,9 @@ jobs:
       - name: NASS ginnings + annual acreage (batched under the 50k limit, saved year by year)
         env: {USDA_API_KEY: "${{ secrets.USDA_API_KEY }}"}
         run: timeout 80m python scripts/fetch_ginning.py || echo "NASS incomplete; progress kept"
+      - name: NASS active gins by state and county (annual, May)
+        env: {USDA_API_KEY: "${{ secrets.USDA_API_KEY }}"}
+        run: timeout 5m python scripts/fetch_gins.py || echo "active gins not refreshed"
       - name: Commit
         if: always()
         run: |

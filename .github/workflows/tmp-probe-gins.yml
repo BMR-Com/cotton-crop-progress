@@ -1,4 +1,4 @@
-name: tmp probe gin counts
+name: tmp fetch active gins
 on:
   push:
     branches: [main]
@@ -16,8 +16,8 @@ jobs:
         with: {python-version: '3.11'}
       - run: pip install requests
       - env: {USDA_API_KEY: "${{ secrets.USDA_API_KEY }}"}
-        run: timeout 15m python scripts/tmp/probe_gins.py || true
+        run: timeout 15m python scripts/fetch_gins.py || true
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ginning/_probe.txt; git commit -m "tmp probe output" || exit 0
+          git add data/ginning/active_gins.csv; git commit -m "Active gins by state and county (NASS)" || exit 0
           for i in 1 2 3; do git pull --rebase -q origin main && git push && break; sleep 10; done
