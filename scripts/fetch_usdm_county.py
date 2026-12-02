@@ -127,7 +127,7 @@ def main():
         d = pd.concat(fr, ignore_index=True)
         if need_cty:
             anyw = set().union(*[set(v.index) for v in W.values()])
-            c = d[d.fips.str[:2].map(FIPS_ST).isin(SW_STATES) & (d.fips.isin(anyw) | d.alt.isin(anyw) | d.fips.isin(set(tx.county_fips.str.zfill(5)))))].copy()
+            c = d[d.fips.str[:2].map(FIPS_ST).isin(SW_STATES) & (d.fips.isin(anyw) | d.alt.isin(anyw) | d.fips.isin(set(tx.county_fips.str.zfill(5))))].copy()
             c["i2"] = c.d2 + c.d3 + c.d4
             c["month"] = pd.to_datetime(c.week).dt.month
             c = c[c.month.between(3, 10)].groupby(["fips", "month"]).i2.mean().round(2).reset_index()
