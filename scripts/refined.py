@@ -53,8 +53,9 @@ CFG = {"start": 7,            # first month of the chain (July; May/June added n
        "aband_fsa": True,
        "aband_reg": "ci",     # production per planted acre ~ Texas share x abandonment + Texas condition
        "aband_from": 7,
-       "aband_report": "dpc",
-       "gin_cov": None}       # Texas gin-pace covariate: wtx_rain | gins_cap | gins_chg (tested, not kept) # abandonment shown in diagnostics: drought + Palmer + Texas condition (+ FSA), best on abandonment itself
+       "aband_report": "dpc",  # abandonment shown in diagnostics: drought + Palmer + Texas condition (+ FSA)
+       "gin_cov": None,       # Texas gin-pace covariate: wtx_rain | gins_cap | gins_chg (tested, not kept)
+       "gin_fin": False}      # state 'finished ginning' rule (tested, not kept: Dec better, Jan worse)
 CFG.update(json.loads(os.environ.get("REFINED_CFG", "{}")))
 ALL_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1]
 MONTHS = [m for m in ALL_MONTHS if m >= CFG["start"] or m < 5]
@@ -634,6 +635,29 @@ class Inputs:
             return {z: math.sqrt(hv[z] * cal[z]) for z in hv if z in cal}
         return hv
 
+    def gin_finished(self, s, y, t):
+        """State finished ginning: the last two semi-monthly increments both slowed and the latest is <= 3% of the total."""
+        x = self.gin[(self.gin.year == y) & (self.gin.state == s) & (self.gin.period != "MAY") & (self.gin.ref_date <= t)].sort_values("ref_date")
+        up = x.up.values
+        if len(up) < 4 or up[-1] <= 1000:
+            return False
+        inc = np.diff(np.r_[0, up])
+        return bool(inc[-1] < inc[-2] < inc[-3] and inc[-1] <= 0.03 * up[-1])
+
+    @lru_cache(maxsize=None)
+    def gin_tail(self, y):
+        """Median share still to come after the finished signal, other seasons (all states)."""
+        r = []
+        for (z, s), f in self.gin_final.items():
+            if z == y or z >= self.cur:
+                continue
+            x = self.gin[(self.gin.year == z) & (self.gin.state == s) & (self.gin.period != "MAY")].sort_values("ref_date")
+            for t in x.ref_date:
+                if self.gin_finished(s, z, t):
+                    r.append(float(f) / float(x[x.ref_date == t].up.iloc[0]) - 1)
+                    break
+        return float(np.median(r)) if r else 0.0
+
     def ginnings(self, y, D, train):
         x = self.gin[(self.gin.year == y) & (self.gin.period != "MAY") & (self.gin.ref_date + pd.Timedelta(days=8) <= D)]
         if not len(x):
@@ -652,6 +676,14 @@ class Inputs:
             uc = x[(x.state == s) & (x.ref_date == t)].up
             if not len(uc) or float(uc.iloc[0]) <= 0:
                 continue
+            if CFG.get("gin_fin") and self.gin_finished(s, y, t):
+                ks = [self.prod.get((z, s)) / self.gin_final[(z, s)] for z in near if (z, s) in self.gin_final.index and self.prod.get((z, s)) and self.gin_final[(z, s)] > 1000]
+                if len(ks) >= 3:
+                    v = float(uc.iloc[0]) * (1 + self.gin_tail(y)) * float(np.median(ks))
+                    est += v
+                    cover += ns
+                    parts[s] = v / 1e6
+                    continue
             per = self.gin_share_at(s, y, t, past)
             if len(per) < 4:
                 continue
