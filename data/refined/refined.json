@@ -5,9 +5,9 @@
  "latest": {
   "month": "Dec",
   "date": "2026-12-02",
-  "central": 12.435,
-  "lo95": 11.602,
-  "hi95": 13.328,
+  "central": 12.446,
+  "lo95": 11.612,
+  "hi95": 13.341,
   "new_evidence": [],
   "evidence": [
    "Weather",
@@ -77,9 +77,9 @@
   {
    "month": "Oct",
    "date": "2026-10-31",
-   "central": 12.627,
-   "lo95": 11.252,
-   "hi95": 14.169,
+   "central": 12.679,
+   "lo95": 11.281,
+   "hi95": 14.25,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -100,9 +100,9 @@
   {
    "month": "Nov",
    "date": "2026-11-30",
-   "central": 12.435,
-   "lo95": 11.17,
-   "hi95": 13.844,
+   "central": 12.446,
+   "lo95": 11.184,
+   "hi95": 13.851,
    "new_evidence": [
     "Weather",
     "FSA acreage",
@@ -122,9 +122,9 @@
   {
    "month": "Dec",
    "date": "2026-12-02",
-   "central": 12.435,
-   "lo95": 11.602,
-   "hi95": 13.328,
+   "central": 12.446,
+   "lo95": 11.612,
+   "hi95": 13.341,
    "new_evidence": [],
    "evidence": [
     "Weather",
@@ -191,9 +191,9 @@
   {
    "month": "Oct",
    "date": "2026-10-31",
-   "central": 12.646,
-   "lo95": 11.3,
-   "hi95": 14.152,
+   "central": 12.703,
+   "lo95": 11.337,
+   "hi95": 14.232,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -212,9 +212,9 @@
   {
    "month": "Nov",
    "date": "2026-11-30",
-   "central": 11.991,
-   "lo95": 10.676,
-   "hi95": 13.469,
+   "central": 12.04,
+   "lo95": 10.725,
+   "hi95": 13.517,
    "new_evidence": [
     "Weather",
     "FSA acreage",
@@ -232,9 +232,9 @@
   {
    "month": "Dec",
    "date": "2026-12-02",
-   "central": 11.991,
-   "lo95": 10.722,
-   "hi95": 13.411,
+   "central": 12.04,
+   "lo95": 10.795,
+   "hi95": 13.429,
    "new_evidence": [],
    "evidence": [
     "Weather",
@@ -247,7 +247,7 @@
  ],
  "comments": {
   "as_of": "2026-11-15",
-  "overall": "Ginnings and classing so far point to about 9.9m bales, below our estimate of 12.44m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "overall": "Ginnings and classing so far point to about 9.8m bales, below our estimate of 12.45m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
@@ -282,9 +282,9 @@
  "independent_latest": {
   "month": "Dec",
   "date": "2026-12-02",
-  "central": 11.991,
-  "lo95": 10.722,
-  "hi95": 13.411,
+  "central": 12.04,
+  "lo95": 10.795,
+  "hi95": 13.429,
   "new_evidence": [],
   "evidence": [
    "Weather",
@@ -407,9 +407,9 @@
    {
     "month": "Oct",
     "date": "2025-10-31",
-    "central": 13.03,
-    "lo95": 11.576,
-    "hi95": 14.667,
+    "central": 13.085,
+    "lo95": 11.6,
+    "hi95": 14.759,
     "new_evidence": [
      "Weather",
      "FSA acreage",
@@ -428,9 +428,9 @@
    {
     "month": "Nov",
     "date": "2025-11-30",
-    "central": 13.423,
-    "lo95": 12.004,
-    "hi95": 15.01,
+    "central": 13.435,
+    "lo95": 12.019,
+    "hi95": 15.018,
     "new_evidence": [
      "Weather",
      "Crop ratings",
@@ -450,9 +450,9 @@
    {
     "month": "Dec",
     "date": "2025-12-31",
-    "central": 13.57,
-    "lo95": 12.625,
-    "hi95": 14.585,
+    "central": 13.575,
+    "lo95": 12.63,
+    "hi95": 14.591,
     "new_evidence": [
      "FSA acreage",
      "Classing",
@@ -471,9 +471,9 @@
    {
     "month": "Jan",
     "date": "2026-01-31",
-    "central": 13.488,
-    "lo95": 12.902,
-    "hi95": 14.101,
+    "central": 13.434,
+    "lo95": 12.823,
+    "hi95": 14.073,
     "new_evidence": [
      "Classing",
      "Ginnings",
@@ -499,7 +499,7 @@
   "USDA US upland production forecast (NASS Crop Production / WASDE), August to January, in the combined estimate only",
   "Texas abandonment from Ag in Drought (Texas cotton area in D2\u2013D4) and USDA FSA failed acres against the same date in past seasons, with NASS planted and harvested acres history",
   "USDA AMS upland bales classed, season to date, by classing office (West Texas, South Texas, rest of US)",
-  "NASS Cotton Ginnings by state, upland running bales, with NASS harvest progress",
+  "NASS Cotton Ginnings by state, upland running bales, grouped into ginning regions, with NASS harvest progress",
   "Target: NASS final US upland production"
  ]
 }

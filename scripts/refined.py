@@ -56,7 +56,11 @@ CFG = {"start": 7,            # first month of the chain (July; May/June added n
        "aband_report": "dpc",  # abandonment shown in diagnostics: drought + Palmer + Texas condition (+ FSA)
        "gin_cov": None,       # Texas gin-pace covariate: wtx_rain | gins_cap | gins_chg (tested, not kept)
        "gin_fin": False,      # finished-ginning rule: False | True (increment <= 3%) | "peak" (pace < gin_peak of season peak); tested, not kept
-       "gin_peak": 0.25}
+       "gin_peak": 0.25,
+       "gin_fix": True,       # archive seasons (2007-2015): last-report finals scaled up to the May-final ratio
+       "gin_region": True,    # ginnings paced and converted by ginning region (cross-border ginning nets out)
+       "gin_kconv": None,     # state pace with region conversion (tested, not kept)
+       "gin_ksize": False}    # size-dependent production / running-bale ratio, Texas / Southwest (tested, not kept)
 CFG.update(json.loads(os.environ.get("REFINED_CFG", "{}")))
 ALL_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1]
 MONTHS = [m for m in ALL_MONTHS if m >= CFG["start"] or m < 5]
@@ -112,6 +116,11 @@ def wasde_at(W, item, y, D):
 
 def wasde_series(W, item, y):
     return sorted([(pd.Timestamp(fy, fm, 12), v) for (it, yy, fy, fm), v in W.items() if it == item and yy == y])
+
+
+GIN_REGIONS = {"R_SW": ("TX", "OK", "NM", "KS"), "R_MSN": ("MO", "AR", "TN"), "R_SE": ("GA", "FL", "AL"),
+               "R_DELTA": ("MS", "LA"), "R_CAR": ("NC", "SC", "VA"), "R_FW": ("AZ", "CA")}
+REGION_HARVEST = {"R_SW": "TX", "R_MSN": "AR", "R_SE": "GA", "R_DELTA": "MS", "R_CAR": "NC", "R_FW": "CA"}
 
 
 class Inputs:
@@ -294,7 +303,35 @@ class Inputs:
 
     @lru_cache(maxsize=None)
     def harvest(self, s, y):
-        return model._harvest_daily(self.prog, s, y)
+        return model._harvest_daily(self.prog, REGION_HARVEST.get(s, s), y)
+
+    def uprod(self, z, u):
+        """NASS upland production for a state or a ginning region."""
+        if u in GIN_REGIONS:
+            v = [self.prod.get((z, s)) for s in GIN_REGIONS[u]]
+            v = [x for x in v if x]
+            return float(sum(v)) if v else None
+        return self.prod.get((z, u))
+
+    def conv(self, u, near, est_rb=None):
+        """Production / final running bales for unit u (median of nearby seasons); with CFG gin_kconv = 'region' a
+        state's ratio is its region's; with CFG gin_ksize the Texas / Southwest ratio depends on crop size."""
+        uu = u
+        if CFG.get("gin_kconv") == "region" and u not in GIN_REGIONS:
+            uu = next((r for r, sts in GIN_REGIONS.items() if u in sts), u)
+        ks = {z: self.uprod(z, uu) / self.gin_final[(z, uu)] for z in near if (z, uu) in self.gin_final.index and self.uprod(z, uu) and self.gin_final[(z, uu)] > 1000}
+        if len(ks) < 3:
+            return None
+        if CFG.get("gin_ksize") and uu in ("TX", "R_SW") and est_rb:
+            allz = {z: self.uprod(z, uu) / float(f) for (z, q), f in self.gin_final.items() if q == uu and z in self._ktrain and self.uprod(z, uu) and f > 1000}
+            if len(allz) >= 8:
+                fz = {z: float(self.gin_final[(z, uu)]) for z in allz}
+                med = float(np.median(list(fz.values())))
+                xs = np.log([fz[z] / med for z in allz]); ys = np.log(list(allz.values()))
+                b = float(np.polyfit(xs, ys, 1)[0])
+                a = float(np.median(ys - b * xs))
+                return float(math.exp(a + b * math.log(est_rb / med)))
+        return float(np.median(list(ks.values())))
 
     # ── classing by region: classing offices (West Texas = Lubbock, Lamesa, Abilene, Dumas; South Texas =
     #    Corpus Christi; rest) where the season has the full office set, else Texas vs rest by gin state ──
@@ -591,10 +628,33 @@ class Inputs:
                 if last.ref_date >= pd.Timestamp(y + 1, 1, 15):
                     add.append({"year": y, "state": s, "period": "MAY", "up": x.up.max(), "ref_date": pd.Timestamp(y + 1, 5, 1)})
         if add:
-            w = pd.concat([w, pd.DataFrame(add)], ignore_index=True)
+            a = pd.DataFrame(add)
+            if CFG.get("gin_fix", True):
+                # the archive's last report (usually March) stands short of the May final: scale those seasons' state
+                # finals so that US production / running bales matches the seasons that have the NASS May final
+                real = w[w.period == "MAY"].groupby("year").up.sum()
+                ref = float(np.median([self.prod[(y_, "US")] / v for y_, v in real.items() if self.prod.get((y_, "US"))]))
+                for y_, g_ in a.groupby("year"):
+                    tot = float(g_.up.sum()) + float(real.get(y_, 0.0))
+                    if self.prod.get((y_, "US")) and tot > 0:
+                        f_ = self.prod[(y_, "US")] / tot / ref
+                        if f_ > 1:
+                            a.loc[g_.index, "up"] = g_.up * f_
+            w = pd.concat([w, a], ignore_index=True)
+        # ginning regions (cross-border ginning nets out): pseudo-states R_*
+        reg = []
+        for rc, sts in GIN_REGIONS.items():
+            x = w[w.state.isin(sts)]
+            if not len(x):
+                continue
+            g_ = x.groupby(["year", "period", "ref_date"]).up.sum().reset_index()
+            g_["state"] = rc
+            reg.append(g_)
+        if reg:
+            w = pd.concat([w] + reg, ignore_index=True)
         self.gin = w
         self.gin_final = w[w.period == "MAY"].groupby(["year", "state"]).up.max()
-        self.gin_states = sorted(set(w.state))
+        self.gin_states = sorted(set(w.state) - set(GIN_REGIONS))
 
     @lru_cache(maxsize=None)
     def gin_curve(self, s, y):
@@ -712,8 +772,10 @@ class Inputs:
         past = [z for z in train if (z, "TX") in self.gin_final.index]
         near = sorted(past, key=lambda z: abs(z - y))[:6]
         est, cover, parts = 0.0, 0.0, {}
-        for s in self.gin_states:
-            ps = [self.prod.get((z, s)) / self.prod.get((z, "US")) for z in near if self.prod.get((z, s)) and self.prod.get((z, "US"))]
+        self._ktrain = set(past)
+        units = list(GIN_REGIONS) if CFG.get("gin_region") else self.gin_states
+        for s in units:
+            ps = [self.uprod(z, s) / self.prod.get((z, "US")) for z in near if self.uprod(z, s) and self.prod.get((z, "US"))]
             if not ps:
                 continue
             ns = float(np.mean(ps))
@@ -742,10 +804,10 @@ class Inputs:
             share = self.size_share(per, fins, float(uc.iloc[0]), reg=s, y=y, t=t)
             if share < 0.10:
                 continue
-            ks = [self.prod.get((z, s)) / self.gin_final[(z, s)] for z in near if (z, s) in self.gin_final.index and self.prod.get((z, s)) and self.gin_final[(z, s)] > 1000]
-            if len(ks) < 3:
+            kc = self.conv(s, near, float(uc.iloc[0]) / share)
+            if kc is None:
                 continue
-            v = float(uc.iloc[0]) / share * float(np.median(ks))
+            v = float(uc.iloc[0]) / share * kc
             est += v
             cover += ns
             parts[s] = v / 1e6
@@ -1369,7 +1431,7 @@ def run(today=None):
                          "USDA US upland production forecast (NASS Crop Production / WASDE), August to January, in the combined estimate only",
                          "Texas abandonment from Ag in Drought (Texas cotton area in D2–D4) and USDA FSA failed acres against the same date in past seasons, with NASS planted and harvested acres history",
                          "USDA AMS upland bales classed, season to date, by classing office (West Texas, South Texas, rest of US)",
-                         "NASS Cotton Ginnings by state, upland running bales, with NASS harvest progress",
+                         "NASS Cotton Ginnings by state, upland running bales, grouped into ginning regions, with NASS harvest progress",
                          "Target: NASS final US upland production"]}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(out, open(OUT, "w"), indent=1)
