@@ -98,6 +98,31 @@ def state_priors(I, S, hist):
     return S
 
 
+# Southwest options, tested and not kept (no clear gain over the pooled build; left switchable):
+SW_MODE = "pooled"     # Southwest prior: "pooled" (state slopes) | "texas" (national chain's Texas abandonment, condition, Palmer)
+SW_CLS = False         # merge West/South Texas classing offices into the Southwest after ginnings
+SW_OWN_W = False       # Southwest ginnings weight from its own errors (not pooled across regions)
+
+
+def sw_prior(F, agg, hist):
+    """Southwest log(bales per planted acre) ~ Texas abandonment (drought-conditioned, FSA-adjusted, from the national
+    acreage step) + Texas condition + West Texas Palmer, per month, each season left out."""
+    sw = agg[agg.reg == "R_SW"].merge(F[["year", "m", "ab_hat", "txci", "pdsi"]], on=["year", "m"], how="left")
+    sw["lpl"] = np.log(sw.pl)
+    out = {}
+    cols = ["ab_hat", "txci", "pdsi"]
+    for m, g in sw.groupby("m"):
+        g = g.dropna(subset=cols)
+        for _, r in g.iterrows():
+            tr = g[(g.year != r.year) & g.target.notna() & g.year.isin(hist)]
+            if len(tr) < 8:
+                continue
+            X = np.c_[np.ones(len(tr)), tr[cols].values]
+            b, *_ = np.linalg.lstsq(X, (tr.target - tr.lpl).values, rcond=None)
+            out[(int(r.year), int(m))] = float(r.lpl + b @ np.r_[1, r[cols].values.astype(float)])
+    return out
+
+
 def build(I, F, hist, today):
     """Region and US estimates by season x month: prior (state model), ginning reading, merged."""
     months = sorted(set(F.m), key=lambda m: (m - 5) % 12)
@@ -108,6 +133,14 @@ def build(I, F, hist, today):
     tgt = S.groupby(["year", "m", "reg"])["prod"].sum(min_count=1).reset_index()
     agg = agg.merge(tgt, on=["year", "m", "reg"], how="left")
     agg["target"] = np.log(agg["prod"])
+    pls = S.groupby(["year", "m", "reg"]).pl.sum().reset_index()
+    agg = agg.merge(pls, on=["year", "m", "reg"], how="left")
+    if SW_MODE == "texas" and "ab_hat" in F:
+        sp = sw_prior(F, agg, hist)
+        for idx in agg[agg.reg == "R_SW"].index:
+            v = sp.get((int(agg.at[idx, "year"]), int(agg.at[idx, "m"])))
+            if v is not None:
+                agg.at[idx, "prior"] = v
     # region ginnings readings (log), from the national ginnings step's region parts, bias-corrected per region x month
     Fi = F.set_index(["year", "m"])
     gin = []
@@ -134,11 +167,42 @@ def build(I, F, hist, today):
             if pd.isna(agg.at[idx, "gin"]):
                 continue
             tr = ok[ok.year != agg.at[idx, "year"]]
+            if SW_OWN_W and agg.at[idx, "reg"] == "R_SW":
+                tr = tr[tr.reg == "R_SW"]
             if tr.year.nunique() < 6:
                 continue
             w = R.weight((tr.prior - tr.target).values, (tr.gin - tr.target).values)
             agg.at[idx, "w"] = w
             agg.at[idx, "merged"] = agg.at[idx, "prior"] + w * (agg.at[idx, "gin"] - agg.at[idx, "prior"])
+    # Southwest: classing offices (West Texas incl. Dumas, Corpus Christi; Texas by gin state before office data)
+    if SW_CLS:
+        cl = []
+        for r in agg.itertuples():
+            t = Fi.classing_to.get((r.year, r.m)) if (r.year, r.m) in Fi.index and r.reg == "R_SW" else None
+            p = I._cls_parts.get((r.year, t)) if t is not None else None
+            v = (p.get("WTX", 0) + p.get("STX", 0)) if p and ("WTX" in p or "STX" in p) else (p.get("TX") if p else None)
+            cl.append(math.log(v * 1e6) if v else np.nan)
+        agg["cls"] = cl
+        agg.loc[~agg.m.isin([10, 11, 12, 1]), "cls"] = np.nan
+        sw = agg[agg.reg == "R_SW"]
+        for m, g in sw.groupby("m"):
+            e = (g.cls - g.target).dropna()
+            for idx in g.index:
+                if pd.notna(agg.at[idx, "cls"]):
+                    o = e.drop(idx, errors="ignore")
+                    if len(o) >= 6:
+                        agg.at[idx, "cls"] -= float(np.median(o))
+        agg["m0"] = agg.merged
+        for m, g in agg[agg.reg == "R_SW"].groupby("m"):
+            ok = g.dropna(subset=["cls", "target"])
+            for idx in g.index:
+                if pd.isna(agg.at[idx, "cls"]):
+                    continue
+                tr = ok[ok.year != agg.at[idx, "year"]]
+                if tr.year.nunique() < 6:
+                    continue
+                w = R.weight((tr.m0 - tr.target).values, (tr.cls - tr.target).values)
+                agg.at[idx, "merged"] = agg.at[idx, "m0"] + w * (agg.at[idx, "cls"] - agg.at[idx, "m0"])
     us = agg.groupby(["year", "m"]).agg(prior=("prior", lambda v: math.log(np.exp(v).sum())),
                                         merged=("merged", lambda v: math.log(np.exp(v).sum())), nreg=("reg", "size")).reset_index()
     us = us[us.nreg == len(R.GIN_REGIONS)].copy()
