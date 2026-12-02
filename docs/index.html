@@ -92,6 +92,7 @@ footer{font-size:12px;color:var(--muted);margin-top:20px}
 <section class="card" id="cone-card">
   <h2 id="cone-h">US upland crop — refined estimate through the season</h2>
   <p class="lead" id="cone-lead"></p>
+  <div id="cone-notes" class="note" style="margin:6px 0 12px"></div>
   <div class="legend">
     <span><i style="background:var(--cur)"></i>Our estimate</span>
     <span><i style="background:var(--cone);height:10px"></i>95% range</span>
@@ -335,6 +336,8 @@ function renderCone(){
   const L=R.latest, U=(R.usda||[]), lastU=U.length?U[U.length-1]:null, f2=v=>v==null?'–':Number(v).toFixed(2);
   $('#cone-lead').innerHTML=`<b>${f2(L.central)}m bales</b> (95% range ${f2(L.lo95)}–${f2(L.hi95)}m) for the ${my} US upland crop as of ${L.date}`+
     (lastU?`, against USDA's ${lastU.month} estimate of ${f2(lastU.upland)}m (${sg((L.central/lastU.upland-1)*100)}%)`:'')+`. 480-lb bales, upland only.`;
+  const N=R.comments;
+  $('#cone-notes').innerHTML=N?((N.overall?`<p style="margin:0 0 6px">${N.overall}</p>`:'')+(N.states&&N.states.length?`<p style="margin:0 0 4px">By state, ginnings to ${N.as_of}:</p><ul style="margin:0;padding-left:18px">`+N.states.map(x=>`<li><b>${x.state}</b> — ${x.text}</li>`).join('')+'</ul>':'')):'';
   const C=R.compare||{}, cmpOK=C.stages&&C.stages.length;
   const b=$('#cone-cmp'); if(cmpOK){b.textContent=`Show ${C.crop_year}/${String((C.crop_year+1)%100).padStart(2,'0')} for comparison`;b.classList.toggle('on',coneCmp);
     b.onclick=()=>{coneCmp=!coneCmp;renderCone();};}else b.style.display='none';

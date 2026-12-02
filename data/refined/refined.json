@@ -1,10 +1,10 @@
 {
  "crop_year": 2026,
- "asof": "2026-12-01",
+ "asof": "2026-12-02",
  "unit": "million 480-lb bales, US upland",
  "latest": {
   "month": "Dec",
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "central": 12.435,
   "lo95": 11.602,
   "hi95": 13.328,
@@ -121,7 +121,7 @@
   },
   {
    "month": "Dec",
-   "date": "2026-12-01",
+   "date": "2026-12-02",
    "central": 12.435,
    "lo95": 11.602,
    "hi95": 13.328,
@@ -231,7 +231,7 @@
   },
   {
    "month": "Dec",
-   "date": "2026-12-01",
+   "date": "2026-12-02",
    "central": 11.991,
    "lo95": 10.722,
    "hi95": 13.411,
@@ -245,9 +245,43 @@
    ]
   }
  ],
+ "comments": {
+  "as_of": "2026-11-15",
+  "overall": "Ginnings and classing so far point to about 9.9m bales, below our estimate of 12.44m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "states": [
+   {
+    "state": "Texas",
+    "text": "Harvest 68% (last year 59%); ginned 1,663k bales, -30% vs last year: harvest ahead of last year but ginning behind, which points to a smaller crop."
+   },
+   {
+    "state": "Georgia",
+    "text": "Harvest 71% (last year 69%); ginned 480k bales, -26% vs last year: ginning behind last year at a similar stage of harvest, which points to a smaller crop."
+   },
+   {
+    "state": "Arkansas",
+    "text": "Harvest 99% (last year 96%); ginned 958k bales, +6% vs last year: ginning still close to its peak pace, more to come."
+   },
+   {
+    "state": "Mississippi",
+    "text": "Harvest 99% (last year 95%); ginned 604k bales, -2% vs last year: ginning still close to its peak pace, more to come."
+   },
+   {
+    "state": "Missouri",
+    "text": "Harvest 97% (last year 90%); ginned 380k bales, -4% vs last year: ginning still close to its peak pace, more to come."
+   },
+   {
+    "state": "Alabama",
+    "text": "Harvest 77% (last year 75%); ginned 297k bales, -1% vs last year: ginning still close to its peak pace, more to come."
+   },
+   {
+    "state": "North Carolina",
+    "text": "Harvest 71% (last year 63%); ginned 339k bales, +8% vs last year: ginning still close to its peak pace, more to come."
+   }
+  ]
+ },
  "independent_latest": {
   "month": "Dec",
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "central": 11.991,
   "lo95": 10.722,
   "hi95": 13.411,

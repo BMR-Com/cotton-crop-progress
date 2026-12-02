@@ -55,7 +55,8 @@ CFG = {"start": 7,            # first month of the chain (July; May/June added n
        "aband_from": 7,
        "aband_report": "dpc",  # abandonment shown in diagnostics: drought + Palmer + Texas condition (+ FSA)
        "gin_cov": None,       # Texas gin-pace covariate: wtx_rain | gins_cap | gins_chg (tested, not kept)
-       "gin_fin": False}      # state 'finished ginning' rule (tested, not kept: Dec better, Jan worse)
+       "gin_fin": False,      # finished-ginning rule: False | True (increment <= 3%) | "peak" (pace < gin_peak of season peak); tested, not kept
+       "gin_peak": 0.25}
 CFG.update(json.loads(os.environ.get("REFINED_CFG", "{}")))
 ALL_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1]
 MONTHS = [m for m in ALL_MONTHS if m >= CFG["start"] or m < 5]
@@ -644,6 +645,51 @@ class Inputs:
         inc = np.diff(np.r_[0, up])
         return bool(inc[-1] < inc[-2] < inc[-3] and inc[-1] <= 0.03 * up[-1])
 
+    def gin_pace_ratio(self, s, y, t):
+        """2-report average ginning rate (bales/day) / the season's peak 2-report rate so far; lagged harvest %."""
+        x = self.gin[(self.gin.year == y) & (self.gin.state == s) & (self.gin.period != "MAY") & (self.gin.ref_date <= t)].sort_values("ref_date")
+        if len(x) < 3:
+            return None, None
+        d = (x.ref_date - pd.Timestamp(y, 8, 1)).dt.days.values.astype(float)
+        up = x.up.values.astype(float)
+        d, up = np.r_[0.0, d], np.r_[0.0, up]
+        rates = [(up[k] - up[k - 2]) / max(d[k] - d[k - 2], 1) for k in range(2, len(up))]
+        if not rates or max(rates) <= 0:
+            return None, None
+        h = self.harvest(s, y)
+        i = (pd.Timestamp(t) - pd.Timestamp(y, 8, 1)).days - 7
+        return rates[-1] / max(rates), (float(h[min(max(i, 0), model._GRID - 1)]) if h is not None else None)
+
+    PEAK_BUCKETS = (0.25, 0.40)
+
+    @lru_cache(maxsize=None)
+    def peak_tails(self, y):
+        """Median share still to come by pace-vs-peak bucket (<25%, 25-40%), other seasons, states > 100k bales."""
+        r = {0: [], 1: []}
+        for (z, s), f in self.gin_final.items():
+            if z == y or z >= self.cur or f < 100000:
+                continue
+            x = self.gin[(self.gin.year == z) & (self.gin.state == s) & (self.gin.period != "MAY")].sort_values("ref_date")
+            seen = set()
+            for t, u in zip(x.ref_date, x.up):
+                pr, h = self.gin_pace_ratio(s, z, t)
+                if pr is None or h is None or h < 80 or u <= 0:
+                    continue
+                b = 0 if pr < self.PEAK_BUCKETS[0] else 1 if pr < self.PEAK_BUCKETS[1] else None
+                if b is not None and b not in seen:
+                    r[b].append(float(f) / float(u) - 1)
+                    seen.add(b)
+        return {b: (float(np.median(v)) if v else None) for b, v in r.items()}
+
+    def gin_peak_tail(self, s, y, t):
+        """Tail to add when the state's pace has fallen below CFG gin_peak of its season peak (harvest >= 80%), else None."""
+        pr, h = self.gin_pace_ratio(s, y, t)
+        thr = CFG.get("gin_peak", 0.25)
+        if pr is None or h is None or h < 80 or pr >= thr:
+            return None
+        tails = self.peak_tails(y)
+        return tails[0] if pr < self.PEAK_BUCKETS[0] else tails[1]
+
     @lru_cache(maxsize=None)
     def gin_tail(self, y):
         """Median share still to come after the finished signal, other seasons (all states)."""
@@ -676,10 +722,11 @@ class Inputs:
             uc = x[(x.state == s) & (x.ref_date == t)].up
             if not len(uc) or float(uc.iloc[0]) <= 0:
                 continue
-            if CFG.get("gin_fin") and self.gin_finished(s, y, t):
+            fin_tail = self.gin_peak_tail(s, y, t) if CFG.get("gin_fin") == "peak" else (self.gin_tail(y) if CFG.get("gin_fin") and self.gin_finished(s, y, t) else None)
+            if fin_tail is not None:
                 ks = [self.prod.get((z, s)) / self.gin_final[(z, s)] for z in near if (z, s) in self.gin_final.index and self.prod.get((z, s)) and self.gin_final[(z, s)] > 1000]
                 if len(ks) >= 3:
-                    v = float(uc.iloc[0]) * (1 + self.gin_tail(y)) * float(np.median(ks))
+                    v = float(uc.iloc[0]) * (1 + fin_tail) * float(np.median(ks))
                     est += v
                     cover += ns
                     parts[s] = v / 1e6
@@ -1170,6 +1217,76 @@ def accuracy(F, years, col="post"):
     return out
 
 
+STATE_NAMES = {"TX": "Texas", "GA": "Georgia", "AR": "Arkansas", "MS": "Mississippi", "MO": "Missouri", "AL": "Alabama", "NC": "North Carolina"}
+
+
+def comments(I, F, cur, today, latest, usda_up):
+    """Plain-language status lines from the latest ginnings and harvest data (rebuilt every run)."""
+    g = I.gin[(I.gin.year == cur) & (I.gin.period != "MAY") & (I.gin.ref_date + pd.Timedelta(days=8) <= today)]
+    if not len(g):
+        return None
+    t = g.ref_date.max()
+    t1 = t - pd.DateOffset(years=1)
+    lines = []
+
+    def cum_at(s, y, d):
+        x = I.gin[(I.gin.year == y) & (I.gin.state == s) & (I.gin.period != "MAY")].sort_values("ref_date")
+        if not len(x):
+            return None
+        d0 = pd.Timestamp(y, 8, 1)
+        return float(np.interp((pd.Timestamp(d) - d0).days, np.r_[0, (x.ref_date - d0).dt.days.values], np.r_[0, x.up.values]))
+
+    for s, name in STATE_NAMES.items():
+        c, c1 = cum_at(s, cur, t), cum_at(s, cur - 1, t1)
+        if not c:
+            continue
+        h, h1 = I.harvest(s, cur), I.harvest(s, cur - 1)
+        i = (pd.Timestamp(t) - pd.Timestamp(cur, 8, 1)).days
+        hn = float(h[min(i, model._GRID - 1)]) if h is not None else None
+        hl = float(h1[min(i, model._GRID - 1)]) if h1 is not None else None
+        pr, _ = I.gin_pace_ratio(s, cur, t)
+        parts = []
+        if hn is not None:
+            parts.append(f"harvest {hn:.0f}%" + (f" (last year {hl:.0f}%)" if hl is not None else ""))
+        if c1:
+            parts.append(f"ginned {c / 1e3:,.0f}k bales, {(c / c1 - 1) * 100:+.0f}% vs last year")
+        if hn is not None and hl is not None and c1 and hn >= hl + 5 and c < 0.9 * c1:
+            status = "harvest ahead of last year but ginning behind, which points to a smaller crop"
+        elif hn is not None and hl is not None and c1 and abs(hn - hl) < 5 and c < 0.85 * c1:
+            status = "ginning behind last year at a similar stage of harvest, which points to a smaller crop"
+        elif hn is not None and hl is not None and c1 and abs(hn - hl) < 5 and c > 1.15 * c1:
+            status = "ginning ahead of last year at a similar stage of harvest, which points to a larger crop"
+        elif pr is not None and pr >= 0.6:
+            status = "ginning still close to its peak pace, more to come"
+        elif pr is not None and pr < 0.25 and (hn or 0) >= 80:
+            status = "ginning well below its peak pace, close to final"
+        elif pr is not None:
+            status = "ginning slowing from its peak"
+        elif hn is not None and hn >= 95:
+            status = "harvest nearly done, ginning continues"
+        else:
+            status = None
+        txt = "; ".join(parts) + (f": {status}." if status else ".")
+        lines.append({"state": name, "text": txt[:1].upper() + txt[1:]})
+    # overall: what ginnings and classing say vs our estimate and USDA
+    last = F[(F.year == cur) & (F.ginnings.notna() | F.classing.notna())].sort_values("mi")
+    hard = []
+    if len(last):
+        r = last.iloc[-1]
+        for k, lab in (("ginnings", "ginnings"), ("classing", "classing")):
+            if pd.notna(r.get(k)):
+                hard.append((lab, math.exp(r[k])))
+    overall = None
+    if hard and latest:
+        lo, hi = min(v for _, v in hard), max(v for _, v in hard)
+        rng = f"about {lo:.1f}m" if hi - lo < 0.15 else f"about {lo:.1f}–{hi:.1f}m"
+        rel = "below" if hi < latest["central"] - 0.2 else "above" if lo > latest["central"] + 0.2 else "close to"
+        overall = (f"Ginnings and classing so far point to {rng} bales, {rel} our estimate of {latest['central']:.2f}m"
+                   + (f" and USDA's {usda_up:.2f}m" if usda_up else "") + ". Our estimate also weighs acreage, crop condition"
+                   + (" and USDA's forecast" if usda_up else "") + "; the hard data carry more weight as the harvest is ginned.")
+    return {"as_of": t.strftime("%Y-%m-%d"), "overall": overall, "states": lines}
+
+
 def run(today=None):
     today = pd.Timestamp(today or date.today())
     I = Inputs()
@@ -1234,8 +1351,13 @@ def run(today=None):
         elif pima0 is not None and mon in (5, 6, 7):
             usda.append({"date": rel.strftime("%Y-%m-%d"), "month": rel.strftime("%b"), "upland": round(v - pima0, 3), "all": v, "basis": "wasde_less_pima"})
     latest = stages[-1] if stages else None
+    try:
+        notes = comments(I, F, cur, today, latest, usda[-1]["upland"] if usda else None)
+    except Exception as e:
+        print("comments skipped:", e)
+        notes = None
     out = {"crop_year": cur, "asof": today.strftime("%Y-%m-%d"), "unit": "million 480-lb bales, US upland",
-           "latest": latest, "stages": stages, "independent": independent,
+           "latest": latest, "stages": stages, "independent": independent, "comments": notes,
            "independent_latest": independent[-1] if independent else None, "usda": usda, "inputs_through": thru,
            "pima_usda": round(float(pima.sort_values("load_time").value.iloc[-1]) / 1e6, 3) if len(pima) else None,
            "compare": {"crop_year": cur - 1, "stages": stage_rows(cur - 1, False),
