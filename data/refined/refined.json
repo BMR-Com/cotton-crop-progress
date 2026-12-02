@@ -279,6 +279,53 @@
    }
   ]
  },
+ "regions": {
+  "month": "Nov",
+  "rows": [
+   {
+    "region": "Southwest (TX, OK, NM, KS)",
+    "prior": 4.43,
+    "ginnings": 3.19,
+    "merged": 4.14
+   },
+   {
+    "region": "Southeast (GA, FL, AL)",
+    "prior": 2.79,
+    "ginnings": 2.21,
+    "merged": 2.66
+   },
+   {
+    "region": "Mid-South north (MO, AR, TN)",
+    "prior": 2.69,
+    "ginnings": 2.32,
+    "merged": 2.61
+   },
+   {
+    "region": "Carolinas (NC, SC, VA)",
+    "prior": 1.23,
+    "ginnings": 1.4,
+    "merged": 1.27
+   },
+   {
+    "region": "Delta (MS, LA)",
+    "prior": 1.03,
+    "ginnings": 0.98,
+    "merged": 1.02
+   },
+   {
+    "region": "Far West (AZ, CA)",
+    "prior": 0.33,
+    "ginnings": 0.1,
+    "merged": 0.26
+   }
+  ],
+  "total": {
+   "region": "United States",
+   "prior": 12.49,
+   "ginnings": 10.2,
+   "merged": 11.95
+  }
+ },
  "independent_latest": {
   "month": "Dec",
   "date": "2026-12-02",

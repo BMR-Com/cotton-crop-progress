@@ -1413,13 +1413,22 @@ def run(today=None):
         elif pima0 is not None and mon in (5, 6, 7):
             usda.append({"date": rel.strftime("%Y-%m-%d"), "month": rel.strftime("%b"), "upland": round(v - pima0, 3), "all": v, "basis": "wasde_less_pima"})
     latest = stages[-1] if stages else None
+    regions, reg_diag = None, None
+    try:
+        import regional
+        S_r, agg_r, us_r = regional.build(I, F, hist, today)
+        us_r = regional.add_usda(us_r, F, hist)
+        regions = regional.current_table(agg_r, us_r, cur)
+        reg_diag = (agg_r, us_r)
+    except Exception as e:
+        print("regional build skipped:", e)
     try:
         notes = comments(I, F, cur, today, latest, usda[-1]["upland"] if usda else None)
     except Exception as e:
         print("comments skipped:", e)
         notes = None
     out = {"crop_year": cur, "asof": today.strftime("%Y-%m-%d"), "unit": "million 480-lb bales, US upland",
-           "latest": latest, "stages": stages, "independent": independent, "comments": notes,
+           "latest": latest, "stages": stages, "independent": independent, "comments": notes, "regions": regions,
            "independent_latest": independent[-1] if independent else None, "usda": usda, "inputs_through": thru,
            "pima_usda": round(float(pima.sort_values("load_time").value.iloc[-1]) / 1e6, 3) if len(pima) else None,
            "compare": {"crop_year": cur - 1, "stages": stage_rows(cur - 1, False),
@@ -1485,6 +1494,13 @@ def run(today=None):
                                                "tx_crop": round(res[cur]["tx"], 3), "rest": round(res[cur]["rest"], 3)}
     diag["tx_abandonment"] = ab
     diag["cfg"] = CFG
+    if reg_diag is not None:
+        agg_r, us_r = reg_diag
+        diag["regional"] = {tag: {k: error_stats(us_r.assign(target=us_r.target), ys, k) for k in ("prior", "merged", "combined")}
+                            for tag, ys in (("all", hist), ("ex2017", no17))}
+        diag["regional_by_region"] = {rg: {MLAB[int(m)]: {"prior": round(float(np.sqrt(np.mean(((x.prior - x.target) ** 2).dropna()))) * 100, 1),
+                                                           "merged": round(float(np.sqrt(np.mean(((x.merged - x.target) ** 2).dropna()))) * 100, 1)}
+                                          for m, x in g[g.year.isin(hist)].groupby("m")} for rg, g in agg_r.groupby("reg")}
     diag["current_steps"] = {MLAB[int(r.m)]: [(s, round(w, 3), round(math.exp(v), 3)) for s, w, v in r.steps] for _, r in F[F.year == cur].iterrows()}
     json.dump(diag, open(os.path.join(CACHE, "diagnostics.json"), "w"), indent=1, default=str)
     F.to_pickle(os.path.join(CACHE, "table.pkl"))

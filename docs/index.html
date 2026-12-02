@@ -102,6 +102,7 @@ footer{font-size:12px;color:var(--muted);margin-top:20px}
   </div>
   <div class="chart"><canvas id="c-cone"></canvas></div>
   <div class="tw" style="margin-top:14px"><table id="t-cone"></table></div>
+  <div class="tw" style="margin-top:14px" id="reg-wrap"><table id="t-reg"></table></div>
   <p class="note" id="cone-note"></p>
 </section>
 
@@ -370,6 +371,11 @@ function renderCone(){
   S.forEach(r=>{const u=U.filter(x=>x.month===r.month).pop(), d=u?(r.central/u.upland-1)*100:null;
     h+=`<tr${r===L?' class="tot"':''}><td>${r.month}${r===L?` (${r.date})`:''}</td><td>${f2(r.central)}</td><td>${f2(r.lo95)}–${f2(r.hi95)}</td><td>${(q=>q?`${f2(q.central)} (${f2(q.lo95)}–${f2(q.hi95)})`:'–')(IND.find(x=>x.month===r.month))}</td><td>${u?f2(u.upland):'–'}</td><td class="${d>0?'up':d<0?'down':''}">${d==null?'–':sg(d)+'%'}</td><td style="text-align:left;white-space:normal;min-width:220px">${(r.new_evidence||[]).join(', ')||'–'}</td></tr>`;});
   $('#t-cone').innerHTML=h+'</tbody>';
+  const RG=R.regions;
+  if(RG&&RG.rows&&RG.rows.length){let t=`<thead><tr><th style="text-align:left">By region (${RG.month})</th><th>From drought, condition and acreage</th><th>From ginnings so far</th><th>Regional estimate</th></tr></thead><tbody>`;
+    [...RG.rows,RG.total].forEach(r=>{t+=`<tr${r===RG.total?' class="tot"':''}><td style="text-align:left">${r.region}</td><td>${f2(r.prior)}</td><td>${f2(r.ginnings)}</td><td>${f2(r.merged)}</td></tr>`;});
+    $('#t-reg').innerHTML=t+`</tbody><caption style="caption-side:bottom;text-align:left;font-size:12px;color:var(--muted);padding-top:6px">Million 480-lb bales, upland, built state by state and summed by region. The regional build is a breakdown alongside the national estimate above.</caption>`;}
+  else $('#reg-wrap').style.display='none';
   const T=R.inputs_through||{}, th=[['drought',T.drought],['crop ratings',T.ratings],['FSA acreage',T.fsa],['classing',T.classing],['ginnings',T.ginnings]].filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}`).join(', ');
   $('#cone-note').innerHTML=`Million 480-lb bales, US upland. Each month's estimate is dated at month end (latest: ${L.date}); USDA is the monthly WASDE/Crop Production figure for upland`+
     (U.some(x=>x.basis==='wasde_less_pima')?' (May–July: WASDE all cotton less USDA\'s Pima estimate)':'')+`. Our estimate combines our model with USDA's own forecast from August; the independent line is our model alone. Inputs: ${(R.variables||[]).join('; ')}.`+(th?` Latest data used: ${th}.`:'');
