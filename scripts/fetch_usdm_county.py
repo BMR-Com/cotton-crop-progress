@@ -10,6 +10,8 @@ RTX (rest of Texas), SW (OK, KS, NM), DELTA (AR, LA, MS, MO, TN), SE (AL, FL, GA
 WEST (AZ, CA), US (all cotton counties).
 
 Output: data/drought/usdm_cotton_region.csv  week, region, d0..d4 (% of cotton area, cumulative), acres
+        data/drought/usdm_county_sw.csv     year, month, fips, i2 (monthly mean of D2+D3+D4 cumulative = D2+2xD3+3xD4),
+                                            Texas, Oklahoma, Kansas and New Mexico cotton counties, March-October
 Keeps completed years; refreshes the latest two. Env: USDM_FIRST (default 2009).
 """
 import io, os, sys, time
@@ -20,6 +22,8 @@ import requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "drought", "usdm_cotton_region.csv")
+OUT_CTY = os.path.join(ROOT, "data", "drought", "usdm_county_sw.csv")
+SW_STATES = ("TX", "OK", "KS", "NM")
 FSA = os.path.join(ROOT, "data", "fsa", "fsa_cotton_county.csv")
 TXC = os.path.join(ROOT, "data", "westtx", "nass_county.csv")
 FIRST = int(os.environ.get("USDM_FIRST", "2009"))
@@ -99,14 +103,19 @@ def main():
     wtx = set(tx[tx.district.astype(str).str.upper().isin(WEST_DISTRICTS)].county_fips.str.zfill(5))
     have = pd.read_csv(OUT) if os.path.exists(OUT) else pd.DataFrame()
     have_years = set(pd.to_datetime(have.week).dt.year) if len(have) else set()
+    hc = pd.read_csv(OUT_CTY, dtype={"fips": str}) if os.path.exists(OUT_CTY) else pd.DataFrame()
+    have_cty = set(hc.year) if len(hc) else set()
+    cty_rows = []
     yrs_w = sorted(W)
     rows = []
     for y in range(FIRST, THIS + 1):
-        if y in have_years and y < THIS - 1:
+        need_reg = not (y in have_years and y < THIS - 1)
+        need_cty = not (y in have_cty and y < THIS - 1)
+        if not (need_reg or need_cty):
             continue
         wy = W.get(y - 1) if (y - 1) in W else W[yrs_w[0]] if y - 1 < yrs_w[0] else W[yrs_w[-1]]
         fr = []
-        for st in sorted(set(FIPS_ST.values())):
+        for st in (sorted(set(FIPS_ST.values())) if need_reg else SW_STATES):
             d = fetch_state(st, y)
             if d is None:
                 print(f"usdm {st} {y}: failed")
@@ -116,6 +125,16 @@ def main():
         if not fr:
             continue
         d = pd.concat(fr, ignore_index=True)
+        if need_cty:
+            anyw = set().union(*[set(v.index) for v in W.values()])
+            c = d[d.fips.str[:2].map(FIPS_ST).isin(SW_STATES) & (d.fips.isin(anyw) | d.alt.isin(anyw) | d.fips.isin(set(tx.county_fips.str.zfill(5)))))].copy()
+            c["i2"] = c.d2 + c.d3 + c.d4
+            c["month"] = pd.to_datetime(c.week).dt.month
+            c = c[c.month.between(3, 10)].groupby(["fips", "month"]).i2.mean().round(2).reset_index()
+            c["year"] = y
+            cty_rows.append(c)
+        if not need_reg:
+            continue
         d["w"] = d.fips.map(wy).fillna(d.alt.map(wy)).fillna(0)
         d = d[d.w > 0]
         d["region"] = np.where(d.fips.isin(wtx), "WTX", d.fips.str[:2].map(FIPS_ST).map(REGION))
@@ -126,6 +145,11 @@ def main():
                     r[k] = round(float(np.average(g[k], weights=g.w)), 3)
                 rows.append(r)
         print(f"usdm {y}: {d.fips.nunique()} cotton counties, {d.week.nunique()} weeks", flush=True)
+    if cty_rows:
+        c = pd.concat(cty_rows)
+        old = hc[~hc.year.isin(set(c.year))] if len(hc) else hc
+        pd.concat([old, c])[["year", "month", "fips", "i2"]].sort_values(["year", "fips", "month"]).to_csv(OUT_CTY, index=False)
+        print(f"county file: {len(c)} rows, years {c.year.min()}-{c.year.max()}")
     if rows:
         new = pd.DataFrame(rows)
         yrs = set(pd.to_datetime(new.week).dt.year)
