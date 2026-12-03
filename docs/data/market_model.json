@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03 19:10 UTC",
+ "generated": "2026-12-03 21:34 UTC",
  "price_date": "2026-12-02",
  "wasde": {
   "my": "2026/27",
@@ -411,7 +411,7 @@
    "market_contracts": "Dec26/Mar27",
    "full_carry": -2.8,
    "back_price": 88.5,
-   "fin_now": -0.926,
+   "fin_now": -0.927,
    "fv_wasde_stocks_only": -0.06,
    "fv_wasde_raw": -2.09,
    "fv_wasde": -2.09
@@ -916,7 +916,7 @@
    "market_contracts": "May27/Jul27",
    "full_carry": -1.88,
    "back_price": 90.01,
-   "fin_now": -0.628,
+   "fin_now": -0.629,
    "fv_wasde_stocks_only": 0.05,
    "fv_wasde_raw": -0.82,
    "fv_wasde": -0.82
@@ -1175,7 +1175,7 @@
    "market_contracts": "Jul27/Dec27",
    "full_carry": -4.52,
    "back_price": 79.86,
-   "fin_now": -1.393,
+   "fin_now": -1.395,
    "fv_wasde_stocks_only": 2.92,
    "fv_wasde_raw": 0.18,
    "fv_wasde": 0.18
