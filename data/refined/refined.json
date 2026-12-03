@@ -22,9 +22,9 @@
   {
    "month": "Jul",
    "date": "2026-07-31",
-   "central": 13.126,
-   "lo95": 10.682,
-   "hi95": 16.13,
+   "central": 13.102,
+   "lo95": 10.659,
+   "hi95": 16.105,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -39,9 +39,9 @@
   {
    "month": "Aug",
    "date": "2026-08-31",
-   "central": 13.08,
-   "lo95": 11.045,
-   "hi95": 15.489,
+   "central": 13.07,
+   "lo95": 11.036,
+   "hi95": 15.479,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -58,9 +58,9 @@
   {
    "month": "Sep",
    "date": "2026-09-30",
-   "central": 12.58,
+   "central": 12.579,
    "lo95": 11.184,
-   "hi95": 14.15,
+   "hi95": 14.149,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -140,9 +140,9 @@
   {
    "month": "Jul",
    "date": "2026-07-31",
-   "central": 13.126,
-   "lo95": 10.682,
-   "hi95": 16.13,
+   "central": 13.102,
+   "lo95": 10.659,
+   "hi95": 16.105,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -157,9 +157,9 @@
   {
    "month": "Aug",
    "date": "2026-08-31",
-   "central": 13.203,
-   "lo95": 11.047,
-   "hi95": 15.779,
+   "central": 13.187,
+   "lo95": 11.03,
+   "hi95": 15.765,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -174,9 +174,9 @@
   {
    "month": "Sep",
    "date": "2026-09-30",
-   "central": 12.831,
-   "lo95": 11.168,
-   "hi95": 14.741,
+   "central": 12.829,
+   "lo95": 11.166,
+   "hi95": 14.74,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -191,7 +191,7 @@
   {
    "month": "Oct",
    "date": "2026-10-31",
-   "central": 12.703,
+   "central": 12.702,
    "lo95": 11.337,
    "hi95": 14.232,
    "new_evidence": [
@@ -213,7 +213,7 @@
    "month": "Nov",
    "date": "2026-11-30",
    "central": 12.04,
-   "lo95": 10.725,
+   "lo95": 10.724,
    "hi95": 13.517,
    "new_evidence": [
     "Weather",
@@ -399,9 +399,9 @@
    {
     "month": "Jul",
     "date": "2025-07-31",
-    "central": 13.928,
-    "lo95": 11.247,
-    "hi95": 17.249,
+    "central": 13.901,
+    "lo95": 11.221,
+    "hi95": 17.222,
     "new_evidence": [
      "Weather",
      "Crop ratings",
@@ -416,9 +416,9 @@
    {
     "month": "Aug",
     "date": "2025-08-31",
-    "central": 12.942,
-    "lo95": 10.871,
-    "hi95": 15.409,
+    "central": 12.938,
+    "lo95": 10.867,
+    "hi95": 15.405,
     "new_evidence": [
      "Weather",
      "Crop ratings",
@@ -436,8 +436,8 @@
     "month": "Sep",
     "date": "2025-09-30",
     "central": 12.752,
-    "lo95": 11.331,
-    "hi95": 14.352,
+    "lo95": 11.332,
+    "hi95": 14.351,
     "new_evidence": [
      "Weather",
      "Crop ratings",
@@ -455,8 +455,8 @@
     "month": "Oct",
     "date": "2025-10-31",
     "central": 13.085,
-    "lo95": 11.6,
-    "hi95": 14.759,
+    "lo95": 11.601,
+    "hi95": 14.758,
     "new_evidence": [
      "Weather",
      "FSA acreage",
