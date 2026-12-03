@@ -105,7 +105,7 @@ def main():
     have_years = set(pd.to_datetime(have.week).dt.year) if len(have) else set()
     if len(have):                     # a year with a region short of weeks (a state request failed) is fetched again
         wk = have.assign(y=pd.to_datetime(have.week).dt.year).groupby(["y", "region"]).week.nunique().unstack()
-        have_years -= set(wk.index[(wk.min(axis=1) < 40) & (wk.index < THIS)])
+        have_years -= set(wk.index[(wk.min(axis=1) < 40) & (wk.index < THIS) & (wk.index > FIRST)])
     hc = pd.read_csv(OUT_CTY, dtype={"fips": str}) if os.path.exists(OUT_CTY) else pd.DataFrame()
     have_cty = set(hc.year) if len(hc) else set()
     cty_rows = []
@@ -155,8 +155,9 @@ def main():
         print(f"county file: {len(c)} rows, years {c.year.min()}-{c.year.max()}")
     if rows:
         new = pd.DataFrame(rows)
-        yrs = set(pd.to_datetime(new.week).dt.year)
-        old = have[~pd.to_datetime(have.week).dt.year.isin(yrs)] if len(have) else have
+        # replace only the weeks fetched again (a year's first map can fall in the previous December)
+        key = set(zip(new.week, new.region))
+        old = have[[k not in key for k in zip(have.week, have.region)]] if len(have) else have
         pd.concat([old, new]).sort_values(["region", "week"])[["week", "region", "d0", "d1", "d2", "d3", "d4", "acres"]].to_csv(OUT, index=False)
 
 
