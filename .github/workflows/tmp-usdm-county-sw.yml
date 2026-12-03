@@ -22,3 +22,4 @@ jobs:
           git add data/drought; git commit -m "County drought, Southwest cotton counties (monthly)" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase -q origin main && git push && break; sleep 15; done
 # rerun
+# rerun 2 (refill short years)

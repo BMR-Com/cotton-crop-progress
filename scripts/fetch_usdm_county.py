@@ -103,6 +103,9 @@ def main():
     wtx = set(tx[tx.district.astype(str).str.upper().isin(WEST_DISTRICTS)].county_fips.str.zfill(5))
     have = pd.read_csv(OUT) if os.path.exists(OUT) else pd.DataFrame()
     have_years = set(pd.to_datetime(have.week).dt.year) if len(have) else set()
+    if len(have):                     # a year with a region short of weeks (a state request failed) is fetched again
+        wk = have.assign(y=pd.to_datetime(have.week).dt.year).groupby(["y", "region"]).week.nunique().unstack()
+        have_years -= set(wk.index[(wk.min(axis=1) < 40) & (wk.index < THIS)])
     hc = pd.read_csv(OUT_CTY, dtype={"fips": str}) if os.path.exists(OUT_CTY) else pd.DataFrame()
     have_cty = set(hc.year) if len(hc) else set()
     cty_rows = []
