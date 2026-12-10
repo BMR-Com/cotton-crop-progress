@@ -5,9 +5,9 @@
  "latest": {
   "month": "Dec",
   "date": "2026-12-10",
-  "central": 11.817,
-  "lo95": 11.024,
-  "hi95": 12.666,
+  "central": 11.774,
+  "lo95": 10.987,
+  "hi95": 12.617,
   "new_evidence": [
    "FSA acreage",
    "Classing",
@@ -81,9 +81,9 @@
   {
    "month": "Oct",
    "date": "2026-10-31",
-   "central": 12.679,
-   "lo95": 11.281,
-   "hi95": 14.25,
+   "central": 12.713,
+   "lo95": 11.263,
+   "hi95": 14.349,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -104,9 +104,9 @@
   {
    "month": "Nov",
    "date": "2026-11-30",
-   "central": 12.446,
-   "lo95": 11.184,
-   "hi95": 13.852,
+   "central": 12.467,
+   "lo95": 11.187,
+   "hi95": 13.893,
    "new_evidence": [
     "Weather",
     "FSA acreage",
@@ -126,9 +126,9 @@
   {
    "month": "Dec",
    "date": "2026-12-10",
-   "central": 11.817,
-   "lo95": 11.024,
-   "hi95": 12.666,
+   "central": 11.774,
+   "lo95": 10.987,
+   "hi95": 12.617,
    "new_evidence": [
     "FSA acreage",
     "Classing",
@@ -199,9 +199,9 @@
   {
    "month": "Oct",
    "date": "2026-10-31",
-   "central": 12.703,
-   "lo95": 11.337,
-   "hi95": 14.233,
+   "central": 12.738,
+   "lo95": 11.301,
+   "hi95": 14.357,
    "new_evidence": [
     "Weather",
     "Crop ratings",
@@ -220,9 +220,9 @@
   {
    "month": "Nov",
    "date": "2026-11-30",
-   "central": 12.041,
-   "lo95": 10.725,
-   "hi95": 13.518,
+   "central": 12.026,
+   "lo95": 10.673,
+   "hi95": 13.55,
    "new_evidence": [
     "Weather",
     "FSA acreage",
@@ -240,9 +240,9 @@
   {
    "month": "Dec",
    "date": "2026-12-10",
-   "central": 11.343,
-   "lo95": 10.17,
-   "hi95": 12.651,
+   "central": 11.262,
+   "lo95": 10.066,
+   "hi95": 12.601,
    "new_evidence": [
     "FSA acreage",
     "Classing",
@@ -259,7 +259,7 @@
  ],
  "comments": {
   "as_of": "2026-12-01",
-  "overall": "Ginnings and classing so far point to about 10.1\u201310.4m bales, below our estimate of 11.82m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "overall": "Ginnings and classing so far point to about 10.0\u201310.4m bales, below our estimate of 11.77m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
@@ -341,9 +341,9 @@
  "independent_latest": {
   "month": "Dec",
   "date": "2026-12-10",
-  "central": 11.343,
-  "lo95": 10.17,
-  "hi95": 12.651,
+  "central": 11.262,
+  "lo95": 10.066,
+  "hi95": 12.601,
   "new_evidence": [
    "FSA acreage",
    "Classing",
@@ -470,9 +470,9 @@
    {
     "month": "Oct",
     "date": "2025-10-31",
-    "central": 13.085,
-    "lo95": 11.601,
-    "hi95": 14.758,
+    "central": 12.944,
+    "lo95": 11.436,
+    "hi95": 14.651,
     "new_evidence": [
      "Weather",
      "FSA acreage",
@@ -491,9 +491,9 @@
    {
     "month": "Nov",
     "date": "2025-11-30",
-    "central": 13.435,
-    "lo95": 12.019,
-    "hi95": 15.018,
+    "central": 13.405,
+    "lo95": 11.976,
+    "hi95": 15.005,
     "new_evidence": [
      "Weather",
      "Crop ratings",
@@ -513,9 +513,9 @@
    {
     "month": "Dec",
     "date": "2025-12-31",
-    "central": 13.575,
-    "lo95": 12.63,
-    "hi95": 14.591,
+    "central": 13.554,
+    "lo95": 12.612,
+    "hi95": 14.565,
     "new_evidence": [
      "FSA acreage",
      "Classing",
@@ -534,9 +534,9 @@
    {
     "month": "Jan",
     "date": "2026-01-31",
-    "central": 13.434,
-    "lo95": 12.823,
-    "hi95": 14.073,
+    "central": 13.416,
+    "lo95": 12.793,
+    "hi95": 14.069,
     "new_evidence": [
      "Classing",
      "Ginnings",
