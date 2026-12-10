@@ -151,7 +151,9 @@ def archive_files(cy):
 ESMIS_PUB = ESMIS + "/concern/publications/qb98mf474"
 
 
-def esmis_files(max_pages=60):
+def esmis_files(max_pages=60, done=None):
+    """All ESMIS release PDFs, newest pages first. With `done`, stop at the first page whose files were all parsed
+    already (the regular run uses this to pick up any weeks it missed without re-reading the whole archive)."""
     files = []
     for p in range(max_pages):
         r = get(ESMIS_PUB, params={"page": p})
@@ -160,7 +162,10 @@ def esmis_files(max_pages=60):
         links = re.findall(r'href="([^"]*release-files[^"]+\.pdf)"', r.text, re.I)
         if not links:
             break
-        files += [urljoin(ESMIS_PUB, l) for l in links]
+        page = [urljoin(ESMIS_PUB, l) for l in links]
+        files += page
+        if done is not None and p >= 1 and all(u in done for u in page):
+            break
     note(f"ESMIS combined report: {len(set(files))} files over {p} pages")
     return sorted(set(files))
 
@@ -176,6 +181,21 @@ def save(old, rows, done):
     return df
 
 
+def gap_check(df):
+    """Warn about missing weekly reports in the last two crop years (classing runs ~Aug to ~May, a report every week)."""
+    if not len(df):
+        return
+    d = pd.to_datetime(df.report_date).drop_duplicates().sort_values()
+    d = d[d >= pd.Timestamp(date.today()) - pd.Timedelta(days=500)]
+    gaps = [(a.date(), b.date()) for a, b in zip(d[:-1], d[1:]) if (b - a).days > 10 and not (a.month in (5, 6, 7) or b.month in (7, 8))]
+    if len(d) and (pd.Timestamp(date.today()) - d.max()).days > 10 and date.today().month not in (6, 7):
+        gaps.append((d.max().date(), "today"))
+    for a, b in gaps:
+        print(f"::warning::office classing: no weekly report between {a} and {b}")
+    with open(f"{OUT}/office_gaps.txt", "w") as f:
+        f.write("\n".join(f"{a} -> {b}" for a, b in gaps) + ("\n" if gaps else ""))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     old = pd.read_csv(CSV) if os.path.exists(CSV) and not REPARSE else pd.DataFrame()
@@ -185,6 +205,8 @@ def main():
         for cy in range(max(FIRST, 2006), 2016):          # AMS archive covers the 2006-2015 crops
             urls += archive_files(cy)
         urls += esmis_files()
+    else:
+        urls += esmis_files(max_pages=40, done=done)     # catch up any missed weeks (stops at the first fully-parsed page)
     urls += LATEST
     rows, n_new = [], 0
     for u in urls:
@@ -218,6 +240,7 @@ def main():
         df.to_csv(CSV, index=False, columns=["report_date", "crop_year", "office", "week", "season", "file"])
     note(f"office classing: {n_new} reports parsed, {len(df)} rows; reports by crop year "
          f"{df.groupby('crop_year').report_date.nunique().to_dict() if len(df) else {}}")
+    gap_check(df)
     for n in [x for x in NOTES if not x.endswith("nothing in archive")][-9:]:
         print("::notice::" + n.replace("\n", " ")[:900])
 
