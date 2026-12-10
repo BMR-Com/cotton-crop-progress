@@ -72,8 +72,8 @@ def bales_rows(office, slug, debug=False):
             for r in sec.get("results") or []:
                 key = (r.get("group"), r.get("category"), r.get("attribute_Name"), r.get("report_Period") or r.get("period"))
                 combos[key] = combos.get(key, 0) + 1
-                if debug and len(combos) == 1:
-                    print("  sample row:", {k: v for k, v in r.items()})
+                if debug and r.get("attribute_Name") == "Bales Classed" and combos[key] <= 2:
+                    print("  bales row:", {k: v for k, v in r.items() if not k.startswith(("market_", "office_", "slug", "published"))})
                 nm = " ".join(str(r.get(k) or "") for k in ("group", "category", "attribute_Name")).lower()
                 if "bale" not in nm or (r.get("commodity") or "Upland") != "Upland":
                     continue
@@ -81,7 +81,7 @@ def bales_rows(office, slug, debug=False):
                 per = "season" if "season" in per else ("week" if "week" in per else None)
                 v = num(r.get("attribute_Value"))
                 try:
-                    we = pd.to_datetime(r.get("report_end_date")).date()
+                    we = pd.to_datetime(r.get("report_End_Date") or r.get("report_end_date")).date()
                 except Exception:
                     continue
                 if per and v is not None:
