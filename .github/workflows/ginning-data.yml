@@ -20,6 +20,9 @@ jobs:
         run: timeout 75m python scripts/fetch_classing.py || echo "classing incomplete"
       - name: AMS classing by classing office (latest weekly report)
         run: pip install -q pdfplumber && (timeout 10m python scripts/fetch_classing_office.py || echo "office classing incomplete")
+      - name: AMS classing by office, missed weeks from the MyMarketNews API
+        env: {AMS_API_KEY: "${{ secrets.AMS_API_KEY }}"}
+        run: timeout 15m python scripts/fetch_classing_office_mars.py || echo "office classing (MARS) incomplete"
       - name: RMA cotton cause of loss (current and prior crop year)
         run: timeout 15m python scripts/fetch_rma_col.py || echo "RMA incomplete"
       - name: FSA crop acreage
