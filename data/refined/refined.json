@@ -5,11 +5,12 @@
  "latest": {
   "month": "Dec",
   "date": "2026-12-10",
-  "central": 12.077,
-  "lo95": 11.267,
-  "hi95": 12.945,
+  "central": 11.598,
+  "lo95": 10.82,
+  "hi95": 12.432,
   "new_evidence": [
-   "Classing"
+   "Classing",
+   "Ginnings"
   ],
   "evidence": [
    "Weather",
@@ -124,11 +125,12 @@
   {
    "month": "Dec",
    "date": "2026-12-10",
-   "central": 12.077,
-   "lo95": 11.267,
-   "hi95": 12.945,
+   "central": 11.598,
+   "lo95": 10.82,
+   "hi95": 12.432,
    "new_evidence": [
-    "Classing"
+    "Classing",
+    "Ginnings"
    ],
    "evidence": [
     "Weather",
@@ -236,11 +238,12 @@
   {
    "month": "Dec",
    "date": "2026-12-10",
-   "central": 11.673,
-   "lo95": 10.466,
-   "hi95": 13.02,
+   "central": 11.145,
+   "lo95": 9.992,
+   "hi95": 12.43,
    "new_evidence": [
-    "Classing"
+    "Classing",
+    "Ginnings"
    ],
    "evidence": [
     "Weather",
@@ -252,94 +255,95 @@
   }
  ],
  "comments": {
-  "as_of": "2026-11-15",
-  "overall": "Ginnings and classing so far point to about 9.8\u201310.1m bales, below our estimate of 12.08m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "as_of": "2026-12-01",
+  "overall": "Ginnings and classing so far point to about 10.1\u201310.4m bales, below our estimate of 11.60m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
-    "text": "Harvest 68% (last year 59%); ginned 1,663k bales, -30% vs last year: harvest ahead of last year but ginning behind, which points to a smaller crop."
+    "text": "Harvest 85% (last year 74%); ginned 2,146k bales, -31% vs last year: harvest ahead of last year but ginning behind, which points to a smaller crop."
    },
    {
     "state": "Georgia",
-    "text": "Harvest 71% (last year 69%); ginned 480k bales, -26% vs last year: ginning behind last year at a similar stage of harvest, which points to a smaller crop."
+    "text": "Harvest 83% (last year 84%); ginned 935k bales, -3% vs last year: ginning still close to its peak pace, more to come."
    },
    {
     "state": "Arkansas",
-    "text": "Harvest 99% (last year 96%); ginned 958k bales, +6% vs last year: ginning still close to its peak pace, more to come."
+    "text": "Harvest 100% (last year 99%); ginned 1,272k bales, +15% vs last year: ginning still close to its peak pace, more to come."
    },
    {
     "state": "Mississippi",
-    "text": "Harvest 99% (last year 95%); ginned 604k bales, -2% vs last year: ginning still close to its peak pace, more to come."
+    "text": "Harvest 100% (last year 99%); ginned 726k bales, +6% vs last year: ginning still close to its peak pace, more to come."
    },
    {
     "state": "Missouri",
-    "text": "Harvest 97% (last year 90%); ginned 380k bales, -4% vs last year: ginning still close to its peak pace, more to come."
+    "text": "Harvest 100% (last year 99%); ginned 540k bales, +3% vs last year: ginning still close to its peak pace, more to come."
    },
    {
     "state": "Alabama",
-    "text": "Harvest 77% (last year 75%); ginned 297k bales, -1% vs last year: ginning still close to its peak pace, more to come."
+    "text": "Harvest 91% (last year 88%); ginned 436k bales, +8% vs last year: ginning still close to its peak pace, more to come."
    },
    {
     "state": "North Carolina",
-    "text": "Harvest 71% (last year 63%); ginned 339k bales, +8% vs last year: ginning still close to its peak pace, more to come."
+    "text": "Harvest 97% (last year 84%); ginned 539k bales, +17% vs last year: ginning still close to its peak pace, more to come."
    }
   ]
  },
  "regions": {
-  "month": "Nov",
+  "month": "Dec",
   "rows": [
    {
     "region": "Southwest (TX, OK, NM, KS)",
     "prior": 4.43,
-    "ginnings": 3.19,
-    "merged": 4.14
+    "ginnings": 2.8,
+    "merged": 3.46
+   },
+   {
+    "region": "Mid-South north (MO, AR, TN)",
+    "prior": 2.68,
+    "ginnings": 2.76,
+    "merged": 2.72
    },
    {
     "region": "Southeast (GA, FL, AL)",
     "prior": 2.79,
-    "ginnings": 2.21,
-    "merged": 2.66
-   },
-   {
-    "region": "Mid-South north (MO, AR, TN)",
-    "prior": 2.69,
-    "ginnings": 2.32,
-    "merged": 2.61
+    "ginnings": 2.33,
+    "merged": 2.53
    },
    {
     "region": "Carolinas (NC, SC, VA)",
     "prior": 1.23,
-    "ginnings": 1.4,
-    "merged": 1.27
+    "ginnings": 1.43,
+    "merged": 1.33
    },
    {
     "region": "Delta (MS, LA)",
     "prior": 1.03,
-    "ginnings": 0.98,
-    "merged": 1.02
+    "ginnings": 1.06,
+    "merged": 1.04
    },
    {
     "region": "Far West (AZ, CA)",
     "prior": 0.33,
-    "ginnings": 0.1,
-    "merged": 0.26
+    "ginnings": 0.12,
+    "merged": 0.19
    }
   ],
   "total": {
    "region": "United States",
-   "prior": 12.49,
-   "ginnings": 10.2,
-   "merged": 11.95
+   "prior": 12.48,
+   "ginnings": 10.5,
+   "merged": 11.28
   }
  },
  "independent_latest": {
   "month": "Dec",
   "date": "2026-12-10",
-  "central": 11.673,
-  "lo95": 10.466,
-  "hi95": 13.02,
+  "central": 11.145,
+  "lo95": 9.992,
+  "hi95": 12.43,
   "new_evidence": [
-   "Classing"
+   "Classing",
+   "Ginnings"
   ],
   "evidence": [
    "Weather",
@@ -398,9 +402,9 @@
   "ratings": "2026-10-25",
   "fsa": "2026-11-10",
   "classing": "2026-12-04",
-  "ginnings": "2026-11-15"
+  "ginnings": "2026-12-01"
  },
- "pima_usda": 0.381,
+ "pima_usda": 0.346,
  "compare": {
   "crop_year": 2025,
   "stages": [
