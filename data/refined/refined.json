@@ -5,10 +5,11 @@
  "latest": {
   "month": "Dec",
   "date": "2026-12-10",
-  "central": 11.598,
-  "lo95": 10.82,
-  "hi95": 12.432,
+  "central": 11.817,
+  "lo95": 11.024,
+  "hi95": 12.666,
   "new_evidence": [
+   "FSA acreage",
    "Classing",
    "Ginnings"
   ],
@@ -125,10 +126,11 @@
   {
    "month": "Dec",
    "date": "2026-12-10",
-   "central": 11.598,
-   "lo95": 10.82,
-   "hi95": 12.432,
+   "central": 11.817,
+   "lo95": 11.024,
+   "hi95": 12.666,
    "new_evidence": [
+    "FSA acreage",
     "Classing",
     "Ginnings"
    ],
@@ -238,10 +240,11 @@
   {
    "month": "Dec",
    "date": "2026-12-10",
-   "central": 11.145,
-   "lo95": 9.992,
-   "hi95": 12.43,
+   "central": 11.343,
+   "lo95": 10.17,
+   "hi95": 12.651,
    "new_evidence": [
+    "FSA acreage",
     "Classing",
     "Ginnings"
    ],
@@ -256,7 +259,7 @@
  ],
  "comments": {
   "as_of": "2026-12-01",
-  "overall": "Ginnings and classing so far point to about 10.1\u201310.4m bales, below our estimate of 11.60m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "overall": "Ginnings and classing so far point to about 10.1\u201310.4m bales, below our estimate of 11.82m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
@@ -293,9 +296,9 @@
   "rows": [
    {
     "region": "Southwest (TX, OK, NM, KS)",
-    "prior": 4.43,
+    "prior": 4.41,
     "ginnings": 2.8,
-    "merged": 3.46
+    "merged": 3.45
    },
    {
     "region": "Mid-South north (MO, AR, TN)",
@@ -330,18 +333,19 @@
   ],
   "total": {
    "region": "United States",
-   "prior": 12.48,
+   "prior": 12.46,
    "ginnings": 10.5,
-   "merged": 11.28
+   "merged": 11.27
   }
  },
  "independent_latest": {
   "month": "Dec",
   "date": "2026-12-10",
-  "central": 11.145,
-  "lo95": 9.992,
-  "hi95": 12.43,
+  "central": 11.343,
+  "lo95": 10.17,
+  "hi95": 12.651,
   "new_evidence": [
+   "FSA acreage",
    "Classing",
    "Ginnings"
   ],
@@ -400,7 +404,7 @@
  "inputs_through": {
   "drought": "2026-10-27",
   "ratings": "2026-10-25",
-  "fsa": "2026-11-10",
+  "fsa": "2026-12-10",
   "classing": "2026-12-04",
   "ginnings": "2026-12-01"
  },
