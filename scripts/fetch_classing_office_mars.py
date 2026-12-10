@@ -72,30 +72,22 @@ def bales_rows(office, slug, debug=False):
             for r in sec.get("results") or []:
                 key = (r.get("group"), r.get("category"), r.get("attribute_Name"), r.get("report_Period") or r.get("period"))
                 combos[key] = combos.get(key, 0) + 1
-                if debug and r.get("attribute_Name") == "Bales Classed" and combos[key] <= 2:
-                    print("  bales row:", {k: v for k, v in r.items() if not k.startswith(("market_", "office_", "slug", "published"))})
-                nm = " ".join(str(r.get(k) or "") for k in ("group", "category", "attribute_Name")).lower()
-                if "bale" not in nm or (r.get("commodity") or "Upland") != "Upland":
+                if r.get("attribute_Name") != "Bales Classed" or (r.get("commodity") or "Upland") != "Upland":
                     continue
-                per = " ".join(str(r.get(k) or "") for k in ("report_Period", "period", "group", "category", "attribute_Name")).lower()
-                per = "season" if "season" in per else ("week" if "week" in per else None)
-                v = num(r.get("attribute_Value"))
+                if "total" not in str(r.get("gin_State") or "").lower():
+                    continue
                 try:
                     we = pd.to_datetime(r.get("report_End_Date") or r.get("report_end_date")).date()
                 except Exception:
                     continue
-                if per and v is not None:
-                    rows.append({"we": we, "per": per, "bales": v, "gs": r.get("gin_State")})
+                rows.append({"we": we, "week": num(r.get("weekly_Value")), "season": num(r.get("season_Value"))})
         a = b + timedelta(days=1)
     if debug:
         for k, n in sorted(combos.items(), key=lambda x: -x[1])[:60]:
             print("  combo", n, k)
     if not rows:
         return []
-    d = pd.DataFrame(rows)
-    # offices report by gin state too: take the office total if a total row exists, else sum the states
-    tot = d[d.gs.fillna("").str.lower().str.contains("total|all")]
-    d = (tot if len(tot) else d).groupby(["we", "per"]).bales.sum().unstack()
+    d = pd.DataFrame(rows).drop_duplicates("we", keep="last").set_index("we").sort_index()
     out = []
     for we, r in d.iterrows():
         rd = we + timedelta(days=1)
@@ -110,7 +102,7 @@ def main():
     new = []
     o2 = old.set_index(["report_date", "office"])
     for office, slug in office_reports().items():
-        allr = bales_rows(office, slug, debug=(office == "Lubbock"))
+        allr = bales_rows(office, slug)
         ov = [(r, o2.loc[(r["report_date"], office)]) for r in allr if (r["report_date"], office) in have]
         if ov:   # cross-check against the PDF series where both exist
             dif = max(abs((r["season"] or 0) - (float(x["season"]) if not hasattr(x["season"], "iloc") else float(x["season"].iloc[0]))) for r, x in ov)
