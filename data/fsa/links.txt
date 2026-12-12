@@ -82,7 +82,7 @@
 /sites/default/files/documents/2012_fsa_acres_dec_2012.zip	2012 acreage data as of December 2012
 /sites/default/files/documents/2012_fsa_acres_nov_2012.zip	2012 acreage data as of November 2012
 /sites/default/files/documents/2012_fsa_acres_oct_2012.zip	2012 acreage data as of October 2012
-/sites/default/files/documents/2012_fsa_acres_sep_2012.zip	2012 acreage data as of September 2012
+/documents/2012-fsa-acres-web-090112	2012 acreage data as of September 2012
 /sites/default/files/documents/2012_fsa_acres_aug_2012.zip	2012 acreage data as of August 2012
 /sites/default/files/documents/2011_fsa_acres_detail_jan2012.zip	2011 by crop by county as of Jan 2012 FINAL
 /sites/default/files/documents/2011_fsa_acres_sum_jan2012.zip	2011 by crop by state for selected crops as of Jan 2012 FINAL
