@@ -5,9 +5,9 @@
  "latest": {
   "month": "Dec",
   "date": "2026-12-12",
-  "central": 12.044,
-  "lo95": 11.239,
-  "hi95": 12.906,
+  "central": 12.055,
+  "lo95": 11.249,
+  "hi95": 12.918,
   "new_evidence": [
    "FSA acreage",
    "Classing",
@@ -127,9 +127,9 @@
   {
    "month": "Dec",
    "date": "2026-12-12",
-   "central": 12.044,
-   "lo95": 11.239,
-   "hi95": 12.906,
+   "central": 12.055,
+   "lo95": 11.249,
+   "hi95": 12.918,
    "new_evidence": [
     "FSA acreage",
     "Classing",
@@ -242,9 +242,9 @@
   {
    "month": "Dec",
    "date": "2026-12-12",
-   "central": 11.262,
-   "lo95": 10.066,
-   "hi95": 12.601,
+   "central": 11.303,
+   "lo95": 10.102,
+   "hi95": 12.647,
    "new_evidence": [
     "FSA acreage",
     "Classing",
@@ -261,7 +261,7 @@
  ],
  "comments": {
   "as_of": "2026-12-01",
-  "overall": "Ginnings and classing so far point to about 10.0\u201310.4m bales, below our estimate of 12.04m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "overall": "Ginnings and classing so far point to about 10.3m bales, below our estimate of 12.05m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
@@ -343,9 +343,9 @@
  "independent_latest": {
   "month": "Dec",
   "date": "2026-12-12",
-  "central": 11.262,
-  "lo95": 10.066,
-  "hi95": 12.601,
+  "central": 11.303,
+  "lo95": 10.102,
+  "hi95": 12.647,
   "new_evidence": [
    "FSA acreage",
    "Classing",
@@ -414,7 +414,7 @@
   "drought": "2026-10-27",
   "ratings": "2026-10-25",
   "fsa": "2026-12-10",
-  "classing": "2026-12-04",
+  "classing": "2026-12-11",
   "ginnings": "2026-12-01"
  },
  "pima_usda": 0.346,
