@@ -1,17 +1,18 @@
 {
  "crop_year": 2026,
- "asof": "2026-12-11",
+ "asof": "2026-12-12",
  "unit": "million 480-lb bales, US upland",
  "latest": {
   "month": "Dec",
-  "date": "2026-12-11",
-  "central": 11.774,
-  "lo95": 10.987,
-  "hi95": 12.617,
+  "date": "2026-12-12",
+  "central": 12.044,
+  "lo95": 11.239,
+  "hi95": 12.906,
   "new_evidence": [
    "FSA acreage",
    "Classing",
-   "Ginnings"
+   "Ginnings",
+   "USDA"
   ],
   "evidence": [
    "Weather",
@@ -125,14 +126,15 @@
   },
   {
    "month": "Dec",
-   "date": "2026-12-11",
-   "central": 11.774,
-   "lo95": 10.987,
-   "hi95": 12.617,
+   "date": "2026-12-12",
+   "central": 12.044,
+   "lo95": 11.239,
+   "hi95": 12.906,
    "new_evidence": [
     "FSA acreage",
     "Classing",
-    "Ginnings"
+    "Ginnings",
+    "USDA"
    ],
    "evidence": [
     "Weather",
@@ -239,7 +241,7 @@
   },
   {
    "month": "Dec",
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "central": 11.262,
    "lo95": 10.066,
    "hi95": 12.601,
@@ -259,7 +261,7 @@
  ],
  "comments": {
   "as_of": "2026-12-01",
-  "overall": "Ginnings and classing so far point to about 10.0\u201310.4m bales, below our estimate of 11.77m and USDA's 12.79m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "overall": "Ginnings and classing so far point to about 10.0\u201310.4m bales, below our estimate of 12.04m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
@@ -340,7 +342,7 @@
  },
  "independent_latest": {
   "month": "Dec",
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "central": 11.262,
   "lo95": 10.066,
   "hi95": 12.601,
@@ -398,6 +400,13 @@
    "month": "Nov",
    "upland": 12.794,
    "all": 13.18,
+   "basis": "nass"
+  },
+  {
+   "date": "2026-12-12",
+   "month": "Dec",
+   "upland": 12.299,
+   "all": 12.65,
    "basis": "nass"
   }
  ],
