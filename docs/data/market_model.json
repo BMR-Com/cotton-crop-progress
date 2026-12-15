@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-12 11:52 UTC",
- "price_date": "2026-12-11",
+ "generated": "2026-12-15 13:27 UTC",
+ "price_date": "2026-12-14",
  "wasde": {
   "my": "2026/27",
   "end_stocks": 3.0,
-  "updated": "2026-12-12"
+  "updated": "2026-12-15"
  },
  "rate": {
-  "now": 4.24,
+  "now": 4.25,
   "source": "FRED DTB3"
  },
  "floors": {
@@ -407,11 +407,11 @@
    ],
    "median": -0.474,
    "share_carry": 0.5882352941176471,
-   "market": -0.2,
+   "market": -0.33,
    "market_contracts": "Dec27/Mar28",
    "full_carry": -2.73,
-   "back_price": 80.5,
-   "fin_now": -0.853,
+   "back_price": 80.32,
+   "fin_now": -0.854,
    "fv_wasde_stocks_only": 0.5,
    "fv_wasde_raw": -1.01,
    "fv_wasde": -1.01
@@ -653,14 +653,14 @@
    ],
    "median": -0.6615,
    "share_carry": 0.875,
-   "market": -0.89,
+   "market": -0.9,
    "market_contracts": "Mar27/May27",
-   "full_carry": -1.91,
-   "back_price": 93.28,
-   "fin_now": -0.659,
+   "full_carry": -1.9,
+   "back_price": 91.89,
+   "fin_now": -0.651,
    "fv_wasde_stocks_only": 0.77,
-   "fv_wasde_raw": -0.07,
-   "fv_wasde": -0.07
+   "fv_wasde_raw": -0.06,
+   "fv_wasde": -0.06
   },
   "mayjul": {
    "label": "May \u2212 Jul",
@@ -912,14 +912,14 @@
    ],
    "median": -0.349,
    "share_carry": 0.7647058823529411,
-   "market": 0.42,
+   "market": 0.3,
    "market_contracts": "May27/Jul27",
-   "full_carry": -1.91,
-   "back_price": 92.86,
-   "fin_now": -0.656,
+   "full_carry": -1.9,
+   "back_price": 91.59,
+   "fin_now": -0.649,
    "fv_wasde_stocks_only": 1.49,
-   "fv_wasde_raw": -0.06,
-   "fv_wasde": -0.06
+   "fv_wasde_raw": -0.05,
+   "fv_wasde": -0.05
   },
   "juldec": {
    "label": "Jul \u2212 Dec (old/new)",
@@ -1171,11 +1171,11 @@
    ],
    "median": 1.334,
    "share_carry": 0.29411764705882354,
-   "market": 12.56,
+   "market": 11.6,
    "market_contracts": "Jul27/Dec27",
    "full_carry": -4.54,
-   "back_price": 80.3,
-   "fin_now": -1.419,
+   "back_price": 79.99,
+   "fin_now": -1.418,
    "fv_wasde_stocks_only": 6.92,
    "fv_wasde_raw": 2.98,
    "fv_wasde": 2.98
