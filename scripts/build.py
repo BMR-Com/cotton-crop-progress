@@ -215,31 +215,16 @@ def brief(res):
             P = json.load(open(pp))
             u, t, us = P["us_upland"], P["texas"], P.get("usda", {})
             rng = lambda x, a, b: f"{x[a]:.1f}–{x[b]:.1f}m"
-            pts.insert(0, f"BMR-Com crop projection ({P['asof']}): US upland {u['central']:.2f}m bales "
-                          f"(95% {rng(u, 'lo95', 'hi95')}; 99% {rng(u, 'lo99', 'hi99')}) vs USDA {us.get('us_upland', float('nan')):.2f}m; "
-                          f"all cotton {P['us_all']['central']:.2f}m vs WASDE {us.get('us_all', float('nan')):.2f}m. "
-                          f"Texas {t['central']:.2f}m (95% {rng(t, 'lo95', 'hi95')}) vs USDA {us.get('tx', float('nan')):.2f}m, "
-                          f"with final Texas abandonment projected at {t['abandonment']['central'] * 100:.0f}% "
-                          f"(95% {t['abandonment']['lo95'] * 100:.0f}–{t['abandonment']['hi95'] * 100:.0f}%) against {us.get('tx_abandonment', 0) * 100:.0f}% in USDA's numbers.")
-            C = P.get("conditional")
-            if C:
-                an = C.get("analog") or {}
-                ha, yd, tc, uc = C.get("tx_harvested_acres"), C.get("tx_yield"), C["texas"], C["us_upland"]
-                pts.insert(1, (f"Conditional view (Texas built as harvested acres × yield): abandonment {C['tx_abandonment']['central'] * 100:.0f}% of "
-                               f"{C.get('tx_planted_acres', 0):.1f}m planted leaves {ha['central']:.2f}m harvested acres (95% {ha['lo95']:.2f}–{ha['hi95']:.2f}m); "
-                               f"at USDA's {yd['central']} lb (95% {yd['lo95']}–{yd['hi95']}) Texas is {tc['central']:.2f}m (95% {tc['lo95']:.2f}–{tc['hi95']:.2f}m). "
-                               f"US upland {uc['central']:.2f}m (95% {uc['lo95']:.2f}–{uc['hi95']:.2f}m), all cotton {C['us_all']['central']:.2f}m." if ha else
-                               f"Conditional view: Texas {tc['central']:.2f}m, US upland {uc['central']:.2f}m.")
-                              + (f" Past seasons with similar Texas ratings ended at {an['min'] * 100:.0f}–{an['max'] * 100:.0f}% abandonment." if an else ""))
+            pts.insert(0, f"Texas: {t['central']:.2f}m bales (95% {rng(t, 'lo95', 'hi95')}) vs USDA {us.get('tx', float('nan')):.2f}m, from ginnings and classing by office. "
+                          f"At USDA's Texas yield that means {t['abandonment']['central'] * 100:.0f}% abandonment, against {us.get('tx_abandonment', 0) * 100:.0f}% in USDA's numbers. "
+                          f"All cotton {P['us_all']['central']:.2f}m vs WASDE {us.get('us_all', float('nan')):.2f}m.")
+            C = None
             if P.get("texas_regions"):
                 pts.insert(2 if C else 1, P["texas_regions"])
             for line in P.get("notes", []):
                 if C and line.startswith("Seasons with Texas poor"):      # already in the conditional line
                     continue
                 pts.insert(2, line)
-            kpis.insert(0, {"label": "BMR-Com US upland projection", "value": f"{u['central']:.2f}m",
-                            "delta": f"{(u['central'] / us['us_upland'] - 1) * 100:+.1f}% vs USDA" if us.get("us_upland") else None,
-                            "good": u["central"] >= us.get("us_upland", 0), "sub": f"95% {rng(u, 'lo95', 'hi95')}"})
             res["projection"] = P
             wa = us.get("us_all")
             head = (f"We project the {cur}/{(cur + 1) % 100:02d} US crop at {P['us_all']['central']:.2f}m bales (all cotton; upland "
@@ -261,7 +246,6 @@ def brief(res):
                f"US upland {L['central']:.2f}m bales as of {L['date']} (95% range {L['lo95']:.2f}–{L['hi95']:.2f}m)"
                + (f" vs USDA's {U['month']} upland {U['upland']:.2f}m." if U.get("upland") else "."))
         if REFINED_HEADLINE:
-            pts.insert(0, f"Previous headline, kept for reference: {head}")
             head = (f"We estimate the {cur}/{(cur + 1) % 100:02d} US upland crop at {L['central']:.2f}m bales "
                     f"(95% range {L['lo95']:.2f}–{L['hi95']:.2f}m)" + (f", against USDA's {U['month']} {U['upland']:.2f}m" if U.get("upland") else "")
                     + (f"; our model alone, without USDA, says {RF['independent_latest']['central']:.2f}m." if RF.get("independent_latest") else "."))
@@ -270,6 +254,10 @@ def brief(res):
                             "good": L["central"] >= (U.get("upland") or 0), "sub": f"95% {L['lo95']:.2f}–{L['hi95']:.2f}m"})
         else:
             pts.append(txt)
+    if RF and RF.get("latest") and REFINED_HEADLINE:
+        drop = {"US crop — final (avg)", "Drought model", "Ratings model", "Upland crop — our estimate", "Harvested acres", "Yield, lb/harvested acre"}
+        kpis[:] = [k for k in kpis if k["label"] not in drop]
+        pts[:] = [x for x in pts if not x.startswith(("Final: average", "Cross-check — Average", "Crop-progress cross-check", "Largest gaps to USDA", "Texas abandonment:"))]
     for extra in res.get("brief_extra", []):
         pts.append(extra)
     for k in res.get("kpis_extra", []):
@@ -379,6 +367,47 @@ def headline_crop(W, cur, cond):
             "drought": drought, "ratings": ratings, "balance": bal, "sd_tx": SD_AVG}
 
 
+WEEKLY = os.path.join(load.D, "refined", "weekly_projection.json")
+
+
+def publish_projection(res):
+    """docs/data/crop_projection.json, the file both desks read: one number, the refined estimate. States come from the
+    ginning/classing build-up scaled to the national estimate; Texas, FSA and office notes from the weekly run."""
+    if not (os.path.exists(WEEKLY) and res.get("refined") and res["refined"].get("latest")):
+        return None
+    P, RF = json.load(open(WEEKLY)), res["refined"]
+    L, pima, U = RF["latest"], P["pima_usda"], P.get("usda") or {}
+    sd = math.log(L["hi95"] / L["lo95"]) / (2 * 1.96)
+
+    def band(c, s, d=3):
+        o = {"central": round(c, d)}
+        for q, z in (("68", 1.0), ("95", 1.96), ("99", 2.576)):
+            o["lo" + q], o["hi" + q] = round(c * math.exp(-z * s), d), round(c * math.exp(z * s), d)
+        return o
+    P["us_upland"] = band(L["central"], sd)
+    P["us_all"] = {k: round(v + pima, 3) for k, v in P["us_upland"].items()}
+    st = [x for x in (res.get("gin_projection") or {}).get("states", []) if x.get("proj")]
+    if st:
+        k = L["central"] / (sum(x["proj"] for x in st) / 1e6)
+        P["states"] = [{"st": x["st"], "name": x["name"], **band(x["proj"] / 1e6 * k, max(x["sd_log"], sd)),
+                        "usda": round(x["usda_prod"] / 1e6, 3) if x.get("usda_prod") else None} for x in st]
+        t = next((x for x in P["states"] if x["st"] == "TX"), None)
+        ab = P["texas"]["abandonment"]
+        if t:
+            P["texas"] = {**{a: b for a, b in t.items() if a not in ("st", "name", "usda")}, "abandonment": ab}
+            C = P.get("conditional") or {}
+            y, pl = (C.get("tx_yield") or {}).get("central"), C.get("tx_planted_acres")
+            if y and pl:                         # abandonment that fits the bales at USDA's Texas yield
+                imp = lambda b: min(max(1 - b * 480 / y / pl, 0.0), 0.95)
+                P["texas"]["abandonment"] = {"central": round(imp(t["central"]), 3), "lo95": round(imp(t["hi95"]), 3), "hi95": round(imp(t["lo95"]), 3)}
+                P["texas"]["abandonment_basis"] = "implied by the Texas estimate at USDA's Texas yield"
+                P["texas"]["abandonment_drought"] = ab
+    P["basis"], P["asof"] = "refined", L["date"]
+    P["variables"] = RF.get("variables") or P["variables"]
+    json.dump(clean(P), open(os.path.join(os.path.dirname(OUT), "crop_projection.json"), "w"), indent=1)
+    return P
+
+
 def main():
     cond, prog = load.nass_weekly()
     cur = int(cond.year.max())
@@ -421,6 +450,14 @@ def main():
                                   old_components_kept=["headline", "estimate", "gin_projection", "projection"])
         except Exception as e:
             print("refined estimate skipped:", e)
+    P = publish_projection(res)
+    if P and res.get("headline"):                # one crop number everywhere: the refined estimate (all cotton) runs the balance sheet too
+        H, A = res["headline"], P["us_all"]
+        B = H["balance"]
+        nx = (B["use"] or 0) + (B.get("unaccounted") or 0) - (B.get("beg_stocks") or 0) - (B.get("imports") or 0)
+        H.update({"crop": A["central"], "lo": A["lo68"], "hi": A["hi68"], "tx_prod": P["texas"]["central"], "basis": "refined"})
+        B.update({"prod": A["central"], "end_stocks": A["central"] - nx, "end_lo": A["lo68"] - nx, "end_hi": A["hi68"] - nx,
+                  "su": (A["central"] - nx) / B["use"] if B.get("use") else None})
     brief(res)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     try:                                         # drought → abandonment regressions for the Production model tab

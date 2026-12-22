@@ -1,5 +1,5 @@
 """Weekly crop projection: features → leave-one-year-out backtest (for the ranges) → current-season projection
-→ Texas abandonment blend → docs/data/crop_projection.json (numbers only).
+→ Texas abandonment blend → data/refined/weekly_projection.json (an input: scripts/build.py publishes docs/data/crop_projection.json from the refined estimate).
 
 Run from the repo root:  python scripts/crop_projection/run.py
 Intermediate files go to .cache/crop_projection (not committed)."""
@@ -20,7 +20,7 @@ import model2
 from model2 import (Wf, R, HIST, CUR, prep, attach_shares, fit_week, pred_week, run_week_backtest)
 
 model2.DROUGHT_CUTOFF = True
-OUT = os.path.join(gd.REPO, "docs", "data", "crop_projection.json")
+OUT = os.path.join(gd.REPO, "data", "refined", "weekly_projection.json")     # Texas/FSA/classing blocks; build.py publishes crop_projection.json
 A1 = ["lH_a", "lH14_a"]
 RAT = "ratings+bloom"
 GIN_FROM_K = 4                               # before October: ratings + drought only
