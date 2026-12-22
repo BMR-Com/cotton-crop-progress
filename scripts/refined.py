@@ -60,7 +60,11 @@ CFG = {"start": 7,            # first month of the chain (July; May/June added n
        "gin_fix": True,       # archive seasons (2007-2015): last-report finals scaled up to the May-final ratio
        "gin_region": True,    # ginnings paced and converted by ginning region (cross-border ginning nets out)
        "gin_kconv": None,     # state pace with region conversion (tested, not kept)
-       "gin_ksize": False}    # size-dependent production / running-bale ratio, Texas / Southwest (tested, not kept)
+       "gin_ksize": False,    # size-dependent production / running-bale ratio, Texas / Southwest (tested, not kept)
+       "gin_post": "calendar",  # December on (crop progress has ended): ginning pace by calendar date only, no harvest matching
+       "gin_avg2": False,     # December on: average the last two reports (tested: Dec ginnings error 6.2% -> 7.3%, 2013-25; not kept)
+       "cls_post": "calendar",  # December on: classing pace by calendar date too (harvest curve is only an extrapolation)
+       "gin_tx_office": True}   # December on: Southwest ginnings split West / South Texas by classing office, each region paced by its own calendar      # December on: average the ginnings reading of the last two reports (one weather-hit report does not swing it)
 CFG.update(json.loads(os.environ.get("REFINED_CFG", "{}")))
 ALL_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1]
 MONTHS = [m for m in ALL_MONTHS if m >= CFG["start"] or m < 5]
@@ -415,11 +419,38 @@ class Inputs:
         self._cls_parts[(y, t)] = {r: v * k / 1e6 for r, v in parts.items()}
         return math.log(est / cover * k / 1e6), t
 
+    def tx_office_share(self, y, t, train):
+        """Share of the Texas crop ginned by date t, built office by office: Texas bales split West / South by
+        the classing offices' season-to-date totals (one week after t, classing trails the gin), each region
+        divided by the share that region normally has classed by that calendar date. 1 / sum(f_r / s_r)."""
+        if ("office", y) not in self.creg_last.index:
+            return None
+        tc = pd.Timestamp(t) + pd.Timedelta(days=7)
+        X = self.creg[(self.creg.src == "office") & (self.creg.cy == y) & (self.creg.d <= tc) & self.creg.reg.isin(["WTX", "STX"])]
+        if not len(X):
+            return None
+        d = X.d.max()
+        cum = {r: float(X[(X.reg == r) & (X.d == d)].bales.max()) if len(X[(X.reg == r) & (X.d == d)]) else 0.0 for r in ("WTX", "STX")}
+        tot = sum(cum.values())
+        if tot <= 0:
+            return None
+        i = (d - pd.Timestamp(y, 8, 1)).days
+        inv = 0.0
+        for r in ("WTX", "STX"):
+            sh = [self.creg_curve("office", z, r)[0][i] for z in train if self.creg_curve("office", z, r) is not None]
+            sh = [v for v in sh if v > 0]
+            if len(sh) < 4:
+                return None
+            inv += (cum[r] / tot) / float(np.median(sh))
+        return 1 / inv if inv > 0 else None
+
     def matched_share(self, curve, hs, y, i, train, lag=7, late_ok=True):
         """{season: share of its final reached at the matching point}: matched on harvest progress (lagged)
         when harvest has started, otherwise by calendar date shifted by the planting delay (CFG late)."""
         hc = self.harvest(hs, y)
         hk = hc[max(i - lag, 0)] if hc is not None else None
+        if CFG.get("cls_post") == "calendar" and (pd.Timestamp(y, 8, 1) + pd.Timedelta(days=int(i))).month in (12, 1, 2, 3):
+            hk = None                                   # crop progress has ended: calendar pace
         per = {}
         for z in train:
             v = curve(z)
@@ -678,6 +709,8 @@ class Inputs:
         k = model.GIN_LAG[stage]
         hc = self.harvest(s, y)
         hv = {}
+        if CFG.get("gin_post") == "calendar" and stage in ("dec", "late"):
+            hc = None                                   # crop progress has ended: calendar pace only
         if hc is not None:
             hk = hc[max(i - 7 * k, 0)]
             if hk >= 3:
@@ -769,6 +802,16 @@ class Inputs:
         if not len(x):
             return np.nan, None
         t = x.ref_date.max()
+        if CFG.get("gin_avg2") and model._gin_stage(t) in ("dec", "late"):
+            ts = sorted(x.ref_date.unique())[-2:]
+            if len(ts) == 2 and (pd.Timestamp(ts[1]) - pd.Timestamp(ts[0])).days <= 20:
+                a, _ = self._ginnings_at(y, x, pd.Timestamp(ts[0]), train)
+                b, _ = self._ginnings_at(y, x, pd.Timestamp(ts[1]), train)
+                if not (np.isnan(a) or np.isnan(b)):
+                    return (a + b) / 2, t
+        return self._ginnings_at(y, x, t, train)
+
+    def _ginnings_at(self, y, x, t, train):
         past = [z for z in train if (z, "TX") in self.gin_final.index]
         near = sorted(past, key=lambda z: abs(z - y))[:6]
         est, cover, parts = 0.0, 0.0, {}
@@ -802,6 +845,10 @@ class Inputs:
                 continue
             per = self.cov_adjust(per, s, y, t)
             share = self.size_share(per, fins, float(uc.iloc[0]), reg=s, y=y, t=t)
+            if CFG.get("gin_tx_office") and s == "R_SW" and model._gin_stage(t) in ("dec", "late"):
+                so = self.tx_office_share(y, t, past)
+                if so is not None:
+                    share = so
             if share < 0.10:
                 continue
             kc = self.conv(s, near, float(uc.iloc[0]) / share)

@@ -450,3 +450,22 @@ def prep(tr_years, df):            # noqa: F811
     if "usda" in d.columns:
         d["usda_dev"] = np.log(d.usda.fillna(d.P0) / d.P0)
     return d
+
+
+# ───────── after crop progress ends: calendar pace only ─────────
+# NASS stops the weekly crop progress (harvest %) at the end of November. From the December ginning reports
+# on, the harvest-progress anomaly is a stale extrapolation, so the share ginned is the state's normal share
+# for that report (calendar pace) with no harvest adjustment.
+POST_PROGRESS_PERIODS = {"FIRST OF DEC", "MID DEC", "FIRST OF JAN", "MID JAN"}
+POST_PROGRESS_CAL = False   # tested 21 Dec 2026: December US error 6.5% -> 7.2% (2008-25), kept off; see Lab Part III
+_anom_rows_orig = _anom_rows
+
+
+def _anom_rows(d, m):            # noqa: F811
+    d = _anom_rows_orig(d, m)
+    if POST_PROGRESS_CAL and "period" in d.columns:
+        late = d.period.isin(POST_PROGRESS_PERIODS).values
+        for c in ANOM_BASE:
+            if c + "_a" in d.columns:
+                d.loc[late, c + "_a"] = 0.0
+    return d

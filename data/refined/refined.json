@@ -5,9 +5,9 @@
  "latest": {
   "month": "Dec",
   "date": "2026-12-21",
-  "central": 12.068,
-  "lo95": 11.261,
-  "hi95": 12.932,
+  "central": 12.146,
+  "lo95": 11.325,
+  "hi95": 13.027,
   "new_evidence": [
    "FSA acreage",
    "Classing",
@@ -127,9 +127,9 @@
   {
    "month": "Dec",
    "date": "2026-12-21",
-   "central": 12.068,
-   "lo95": 11.261,
-   "hi95": 12.932,
+   "central": 12.146,
+   "lo95": 11.325,
+   "hi95": 13.027,
    "new_evidence": [
     "FSA acreage",
     "Classing",
@@ -242,9 +242,9 @@
   {
    "month": "Dec",
    "date": "2026-12-21",
-   "central": 11.354,
-   "lo95": 10.148,
-   "hi95": 12.704,
+   "central": 11.921,
+   "lo95": 10.399,
+   "hi95": 13.665,
    "new_evidence": [
     "FSA acreage",
     "Classing",
@@ -261,7 +261,7 @@
  ],
  "comments": {
   "as_of": "2026-12-01",
-  "overall": "Ginnings and classing so far point to about 10.4\u201310.7m bales, below our estimate of 12.07m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "overall": "Ginnings and classing so far point to about 11.4\u201311.8m bales, below our estimate of 12.15m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
@@ -299,53 +299,53 @@
    {
     "region": "Southwest (TX, OK, NM, KS)",
     "prior": 4.41,
-    "ginnings": 2.8,
-    "merged": 3.45
+    "ginnings": 3.35,
+    "merged": 3.81
    },
    {
     "region": "Mid-South north (MO, AR, TN)",
     "prior": 2.68,
-    "ginnings": 2.76,
-    "merged": 2.72
+    "ginnings": 2.85,
+    "merged": 2.77
    },
    {
     "region": "Southeast (GA, FL, AL)",
     "prior": 2.79,
-    "ginnings": 2.33,
-    "merged": 2.53
+    "ginnings": 2.45,
+    "merged": 2.6
    },
    {
     "region": "Carolinas (NC, SC, VA)",
     "prior": 1.23,
-    "ginnings": 1.43,
-    "merged": 1.33
+    "ginnings": 1.39,
+    "merged": 1.31
    },
    {
     "region": "Delta (MS, LA)",
     "prior": 1.03,
-    "ginnings": 1.06,
-    "merged": 1.04
+    "ginnings": 1.07,
+    "merged": 1.05
    },
    {
     "region": "Far West (AZ, CA)",
     "prior": 0.33,
-    "ginnings": 0.12,
+    "ginnings": 0.11,
     "merged": 0.19
    }
   ],
   "total": {
    "region": "United States",
    "prior": 12.46,
-   "ginnings": 10.5,
-   "merged": 11.27
+   "ginnings": 11.22,
+   "merged": 11.73
   }
  },
  "independent_latest": {
   "month": "Dec",
   "date": "2026-12-21",
-  "central": 11.354,
-  "lo95": 10.148,
-  "hi95": 12.704,
+  "central": 11.921,
+  "lo95": 10.399,
+  "hi95": 13.665,
   "new_evidence": [
    "FSA acreage",
    "Classing",
@@ -522,9 +522,9 @@
    {
     "month": "Dec",
     "date": "2025-12-31",
-    "central": 13.554,
-    "lo95": 12.612,
-    "hi95": 14.565,
+    "central": 13.61,
+    "lo95": 12.655,
+    "hi95": 14.636,
     "new_evidence": [
      "FSA acreage",
      "Classing",
@@ -543,9 +543,9 @@
    {
     "month": "Jan",
     "date": "2026-01-31",
-    "central": 13.416,
-    "lo95": 12.793,
-    "hi95": 14.069,
+    "central": 13.409,
+    "lo95": 12.769,
+    "hi95": 14.081,
     "new_evidence": [
      "Classing",
      "Ginnings",

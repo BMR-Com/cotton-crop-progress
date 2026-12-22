@@ -175,7 +175,9 @@ def brief(res):
         dg = (u["proj"] / u["usda"] - 1) * 100 if u.get("usda") else None
         tx = next((x for x in GP["states"] if x["st"] == "TX"), None)
         band = f" (±1σ {m(u['lo'])}–{m(u['hi'])})" if u.get("lo") else ""
+        post = GP.get("stage") in ("dec", "late")
         pts.append(f"Projection from ginnings: {m(u['proj'])} bales{band}, {dg:+.1f}% vs USDA, with {u['from_gin'] / u['proj'] * 100:.0f}% of it resting on ginning so far"
+                   + (" (crop progress has ended: each state's ginning pace against its normal calendar share and against last season; Texas split West / South by classing office)" if post else "")
                    + (f"; Texas ginning pace alone points to {m(tx['gin_only'])} ({tx['gin_only'] * 480 / tx['harv']:.0f} lb on harvested acres after projected abandonment)"
                       if tx and tx.get("gin_only") and tx.get("harv") else "") + ".")
         kpis.insert(3, {"label": "Ginning projection (upland check)", "value": m(u["proj"]), "delta": f"{dg:+.1f}%" if dg is not None else None,

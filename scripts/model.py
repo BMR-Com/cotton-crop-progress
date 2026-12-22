@@ -518,6 +518,64 @@ def _gin_share_daily(w, s, y):
     return np.maximum.accumulate(np.interp(np.arange(_GRID), xs, ys))
 
 
+def progress_live(prog, s, y, t, grace=7):
+    """True while NASS crop progress still reports harvest for state s at report date t. NASS stops the weekly
+    reports at the end of November; after that the harvest curve is only an extrapolation, so ginnings must be
+    judged by the calendar (share normally ginned by the date) and against last season, not against harvest."""
+    if prog is None or "HARVESTED" not in prog:
+        return False
+    h = prog[(prog.state == s) & (prog.year == y)].dropna(subset=["HARVESTED"])
+    if not len(h):
+        return False
+    return bool(h.week_ending.max() >= pd.Timestamp(t) - pd.Timedelta(days=grace))
+
+
+WTX_OFFICES = ("Lubbock", "Lamesa", "Abilene", "Dumas")
+
+
+def tx_office_share(cur, t, past):
+    """Share of the Texas crop normally ginned by t, built office by office: Texas bales split West / South by
+    the classing offices' season-to-date totals one week after t (classing trails the gin), each region divided
+    by the share it normally has classed by that calendar date: 1 / sum(f_r / s_r)."""
+    import os
+    p = os.path.join(load.D, "classing", "office.csv")
+    if not os.path.exists(p):
+        return None
+    o = pd.read_csv(p)
+    o["d"] = pd.to_datetime(o.report_date)
+    o["cy"] = np.where(o.d.dt.month >= 8, o.d.dt.year, o.d.dt.year - 1)
+    o = o[o.season > 0]
+    o["reg"] = np.where(o.office.isin(WTX_OFFICES), "WTX", np.where(o.office == "Corpus Christi", "STX", None))
+    o = o[o.reg.notna()].groupby(["cy", "reg", "d"]).season.sum().reset_index()
+    o["season"] = o.groupby(["cy", "reg"]).season.cummax()
+    tc = pd.Timestamp(t) + pd.Timedelta(days=7)
+    x = o[(o.cy == cur) & (o.d <= tc)]
+    if not len(x):
+        return None
+    d = x.d.max()
+    cum = {r: float(x[(x.reg == r) & (x.d == d)].season.max() or 0) for r in ("WTX", "STX")}
+    tot = sum(cum.values())
+    if tot <= 0:
+        return None
+    md = (d.month, d.day)
+    inv, parts = 0.0, {}
+    for r in ("WTX", "STX"):
+        sh = []
+        for y in past:
+            z = o[(o.cy == y) & (o.reg == r)].sort_values("d")
+            if not len(z) or z.d.max() < pd.Timestamp(y + 1, 2, 1):
+                continue
+            dd = pd.Timestamp(y + (1 if md[0] < 8 else 0), *md)
+            v = np.interp((dd - pd.Timestamp(y, 8, 1)).days, (z.d - pd.Timestamp(y, 8, 1)).dt.days.values, z.season.values) / z.season.max()
+            if v > 0:
+                sh.append(float(v))
+        if len(sh) < 4:
+            return None
+        parts[r] = {"classed": cum[r], "share_of_tx": cum[r] / tot, "normal_share": float(np.median(sh))}
+        inv += (cum[r] / tot) / float(np.median(sh))
+    return {"share": 1 / inv, "parts": parts, "classing_date": str(d.date())}
+
+
 def gin_pace(w, prog, s, cur, t, past):
     """Share of the final crop normally ginned at this point, for state s on report date t.
 
@@ -534,9 +592,10 @@ def gin_pace(w, prog, s, cur, t, past):
     cal = {y: v[i] for y, v in sc.items() if v[i] > 0}
     stage = _gin_stage(t)
     k = GIN_LAG[stage]
+    live = stage in ("early", "nov") and progress_live(prog, s, cur, t)   # December on: crop progress has ended
     hc = _harvest_daily(prog, s, cur)
     hv = {}
-    if hc is not None:
+    if hc is not None and live:
         hk = hc[max(i - 7 * k, 0)]
         if hk >= 3:
             for y, v in sc.items():
@@ -548,17 +607,20 @@ def gin_pace(w, prog, s, cur, t, past):
                     hv[y] = v[min(j + 7 * k, _GRID - 1)]
     if len(cal) < 4:
         return None
-    if len(hv) < 4:
-        per = cal
+    if not live:
+        per, basis = cal, "calendar"            # crop progress has ended: calendar pace only
+    elif len(hv) < 4:
+        per, basis = cal, "calendar"
     elif stage in ("dec", "late"):
-        per = {y: math.sqrt(hv[y] * cal[y]) for y in hv if y in cal}
+        per, basis = {y: math.sqrt(hv[y] * cal[y]) for y in hv if y in cal}, "harvest+calendar"
     else:
-        per = hv
+        per, basis = hv, "harvest"
     v = np.array(list(per.values()))
     m = float(np.median(v))
     cm = float(np.median(list(cal.values())))
-    return {"share": m, "sd_log": float(np.std(np.log(v / m))), "share_cal": cm,
-            "harvest_lagged": float(hc[max(i - 7 * k, 0)]) if hc is not None else None, "lag_weeks": k, "stage": stage}
+    ly = cal.get(cur - 1)
+    return {"share": m, "sd_log": float(np.std(np.log(v / m))), "share_cal": cm, "share_ly": ly, "basis": basis, "live": live,
+            "harvest_lagged": float(hc[max(i - 7 * k, 0)]) if (hc is not None and live) else None, "lag_weeks": k if live else None, "stage": stage}
 
 
 def ginnings_table(cur, prog=None):
@@ -613,9 +675,40 @@ def ginnings_table(cur, prog=None):
         gp = gin_pace(up, prog, s, cur, t, past) if s != "US" else None
         if gp and len(uc) and k480:
             row.update({"cur_upland": float(uc.iloc[0]), "share_stage": gp["share"], "share_cal": gp["share_cal"],
-                        "harvest_lagged": gp["harvest_lagged"], "lag_weeks": gp["lag_weeks"], "stage": gp["stage"]})
-            if gp["share"] >= 0.03:
+                        "harvest_lagged": gp["harvest_lagged"], "lag_weeks": gp["lag_weeks"], "stage": gp["stage"], "pace_basis": gp["basis"]})
+            if gp["share"] >= 0.03 and gp["live"]:
                 row.update({"proj_480": float(uc.iloc[0]) / gp["share"] * k480, "sd_log": gp["sd_log"]})
+            elif gp["share"] >= 0.03:
+                # crop progress has ended: the crop from the calendar pace and from last season's pace, each read
+                # at the last two reports and averaged, so one report held back by weather does not swing it
+                ts = sorted(up[(up.year == cur) & (up.state == s) & (up.ref_date <= t)].ref_date.unique())[-2:]
+                if len(ts) == 2 and (pd.Timestamp(ts[1]) - pd.Timestamp(ts[0])).days > 20:
+                    ts = ts[-1:]                    # no report for the fortnight before: latest only
+                vals, ly_vals, cal_vals = [], [], []
+                for tt in ts:
+                    u_ = up[(up.year == cur) & (up.state == s) & (up.ref_date == tt)].up
+                    g_ = gin_pace(up, prog, s, cur, tt, past)
+                    if not len(u_) or not g_ or g_["share_cal"] < 0.03:
+                        continue
+                    pc = float(u_.iloc[0]) / g_["share_cal"] * k480
+                    cal_vals.append(pc)
+                    if g_.get("share_ly") and g_["share_ly"] >= 0.03:
+                        pl = float(u_.iloc[0]) / g_["share_ly"] * k480
+                        ly_vals.append(pl)
+                        vals.append(math.sqrt(pc * pl))
+                    else:
+                        vals.append(pc)
+                if vals:
+                    gm_ = lambda a: float(np.exp(np.mean(np.log(a)))) if a else None
+                    # the latest report carries the projection (averaging in the earlier report raised the December
+                    # error in the backtest); the two-report average is kept alongside for reference
+                    row.update({"proj_480": vals[-1], "proj_avg2": gm_(vals), "proj_cal": cal_vals[-1] if cal_vals else None,
+                                "proj_ly": ly_vals[-1] if ly_vals else None, "reports_used": [str(pd.Timestamp(x).date()) for x in ts], "sd_log": gp["sd_log"]})
+                    if s == "TX":
+                        ox = tx_office_share(cur, t, past)
+                        if ox and ox["share"] >= 0.03:
+                            po = float(uc.iloc[0]) / ox["share"] * k480
+                            row.update({"proj_office": po, "office": ox, "proj_480": math.sqrt(po * row["proj_ly"]) if row.get("proj_ly") else po})
         rows.append(row)
     rows.sort(key=lambda r: (r["st"] != "US", -r["cur"]))
     return {"period_label": f"{label} ({t:%b %d, %Y})", "date": t, "stage": _gin_stage(t), "table": rows}
@@ -904,7 +997,13 @@ def ginning_projection(rows, gm, gt, cur, sd_us=None):
         prior = r.get("prod_cond")
         sd_c = (r.get("sd_cond") or 0.15)
         sd_post = sd_c
-        if gin_only and prior:
+        gin_alone = n.get("pace_basis") == "calendar" and stage in ("dec", "late") and fsh >= 0.25
+        if gin_only and gin_alone:
+            # crop progress has ended and most of the crop is ginned: the ginning pace (calendar and last
+            # season) is the projection; ratings stopped in the autumn and no longer add information
+            proj, basis, wg = gin_only, "ginning pace (calendar and last season)", 1.0
+            sd_post = sd_g
+        elif gin_only and prior:
             wg = (1 / sd_g ** 2) / (1 / sd_g ** 2 + 1 / sd_c ** 2)
             sd_post = (1 / sd_g ** 2 + 1 / sd_c ** 2) ** -0.5
             proj, basis = math.exp(wg * math.log(gin_only) + (1 - wg) * math.log(prior)), "ginning + ratings"
@@ -928,6 +1027,8 @@ def ginning_projection(rows, gm, gt, cur, sd_us=None):
              "harvest_lagged": n.get("harvest_lagged"), "gin_lag_weeks": n.get("lag_weeks"),
              "proj_ginnings_calendar_old": n.get("proj_480_cal"), "gin_only_old": gin_old, "proj_old": proj_old,
              "proj_classing": c.get("prod"), "proj_ginnings": n.get("proj_480"), "gin_only": gin_only, "w_gin": wg,
+             "pace_basis": n.get("pace_basis"), "proj_cal": n.get("proj_cal"), "proj_ly": n.get("proj_ly"), "reports_used": n.get("reports_used"),
+             "proj_avg2": n.get("proj_avg2"), "proj_office": n.get("proj_office"), "office": n.get("office"),
              "proj": proj, "basis": basis, "sd_log": sd_post, "sd_ratings": sd_c, "prior": prior,
              "harv": harv, "ab_final": r.get("ab_final"), "yield_implied": proj * 480 / harv if harv else None,
              "yield_ratings": r.get("yield_cond"), "usda_prod": r.get("usda_prod"), "usda_yield": r.get("usda_yield")}
