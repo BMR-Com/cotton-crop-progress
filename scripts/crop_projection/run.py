@@ -252,8 +252,7 @@ if os.path.exists(fp):
         lr = f[f.release == f.release.max()]
         fs = lr.failed.sum() / (lr.planted.sum() + lr.failed.sum())
         fsa_note = (f"Texas FSA failed acres ({pd.Timestamp(lr.release.iloc[0]):%B} release) are {fs * 100:.1f}% of planted. Failed acres are reported to FSA "
-                    f"with a lag and the December–January releases settle them, so the abandonment projection uses this season's drought and "
-                    f"ratings readings against what similar readings meant for final abandonment in past seasons.")
+                    f"with a lag and the December–January releases settle them.")
 
 tx_pl = usda_latest(CUR, "upland_planted", "TX")
 tx_hv = usda_latest(CUR, "upland_harvested", "TX")
