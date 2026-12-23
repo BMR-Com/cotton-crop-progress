@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-22 22:28 UTC",
- "price_date": "2026-12-21",
+ "generated": "2026-12-23 02:24 UTC",
+ "price_date": "2026-12-22",
  "wasde": {
   "my": "2026/27",
   "end_stocks": 3.0,
@@ -169,11 +169,11 @@
     "sigma": 1.8286553248580744
    },
    "fit_funding": {
-    "a": -2.39425561031164,
-    "b": 13.308304057581108,
-    "c": 3.574245024740268,
-    "r2_weighted": 0.6319222635891435,
-    "sigma": 1.3087557549230895,
+    "a": -2.394255610311646,
+    "b": 13.308304057581118,
+    "c": 3.574245024740262,
+    "r2_weighted": 0.6319222635891439,
+    "sigma": 1.3087557549230853,
     "weights": [
      1.0,
      1.0,
@@ -407,14 +407,14 @@
    ],
    "median": -0.474,
    "share_carry": 0.5882352941176471,
-   "market": -0.51,
+   "market": -0.45,
    "market_contracts": "Dec27/Mar28",
-   "full_carry": -2.73,
-   "back_price": 79.96,
-   "fin_now": -0.858,
+   "full_carry": -2.74,
+   "back_price": 80.14,
+   "fin_now": -0.861,
    "fv_wasde_stocks_only": 0.5,
-   "fv_wasde_raw": -1.02,
-   "fv_wasde": -1.02
+   "fv_wasde_raw": -1.04,
+   "fv_wasde": -1.04
   },
   "marmay": {
    "label": "Mar \u2212 May",
@@ -430,9 +430,9 @@
    "fit_funding": {
     "a": -3.612289532322036,
     "b": 13.767721402678458,
-    "c": 1.5894952325793774,
-    "r2_weighted": 0.6904524481184686,
-    "sigma": 0.8657360939423641,
+    "c": 1.5894952325793783,
+    "r2_weighted": 0.6904524481184687,
+    "sigma": 0.8657360939423637,
     "weights": [
      1.0,
      1.0,
@@ -653,14 +653,14 @@
    ],
    "median": -0.6615,
    "share_carry": 0.875,
-   "market": -0.92,
+   "market": -1.03,
    "market_contracts": "Mar27/May27",
    "full_carry": -1.9,
-   "back_price": 90.52,
-   "fin_now": -0.647,
+   "back_price": 91.44,
+   "fin_now": -0.655,
    "fv_wasde_stocks_only": 0.77,
-   "fv_wasde_raw": -0.05,
-   "fv_wasde": -0.05
+   "fv_wasde_raw": -0.06,
+   "fv_wasde": -0.06
   },
   "mayjul": {
    "label": "May \u2212 Jul",
@@ -674,11 +674,11 @@
     "sigma": 1.8795287600329988
    },
    "fit_funding": {
-    "a": -3.4036377260482933,
-    "b": 12.528742786678027,
-    "c": 1.2735649285547987,
-    "r2_weighted": 0.3435822790836165,
-    "sigma": 1.1776525916480232,
+    "a": -3.4036377260482924,
+    "b": 12.528742786678022,
+    "c": 1.2735649285548005,
+    "r2_weighted": 0.3435822790836167,
+    "sigma": 1.1776525916480256,
     "weights": [
      0.96,
      0.23,
@@ -912,14 +912,14 @@
    ],
    "median": -0.349,
    "share_carry": 0.7647058823529411,
-   "market": 0.3,
+   "market": 0.39,
    "market_contracts": "May27/Jul27",
    "full_carry": -1.9,
-   "back_price": 90.22,
-   "fin_now": -0.645,
+   "back_price": 91.05,
+   "fin_now": -0.652,
    "fv_wasde_stocks_only": 1.49,
-   "fv_wasde_raw": -0.05,
-   "fv_wasde": -0.05
+   "fv_wasde_raw": -0.06,
+   "fv_wasde": -0.06
   },
   "juldec": {
    "label": "Jul \u2212 Dec (old/new)",
@@ -933,11 +933,11 @@
     "sigma": 5.563539320477469
    },
    "fit_funding": {
-    "a": -8.06216499205064,
-    "b": 40.32971134707033,
-    "c": 1.690610269395549,
-    "r2_weighted": 0.4523860580130684,
-    "sigma": 2.364866915538236,
+    "a": -8.062164992050638,
+    "b": 40.3297113470703,
+    "c": 1.690610269395543,
+    "r2_weighted": 0.45238605801306786,
+    "sigma": 2.3648669155382493,
     "weights": [
      1.0,
      0.24,
@@ -1171,14 +1171,14 @@
    ],
    "median": 1.334,
    "share_carry": 0.29411764705882354,
-   "market": 10.77,
+   "market": 11.36,
    "market_contracts": "Jul27/Dec27",
    "full_carry": -4.55,
-   "back_price": 79.45,
-   "fin_now": -1.42,
+   "back_price": 79.69,
+   "fin_now": -1.426,
    "fv_wasde_stocks_only": 6.92,
-   "fv_wasde_raw": 2.98,
-   "fv_wasde": 2.98
+   "fv_wasde_raw": 2.97,
+   "fv_wasde": 2.97
   }
  }
 }
