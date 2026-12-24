@@ -1,9 +1,9 @@
 {
- "asof": "2026-12-23",
+ "asof": "2026-12-24",
  "inputs_through": {
   "ginnings": "2026-12-15",
   "crop_progress": "2026-11-29",
-  "drought": "2026-12-15",
+  "drought": "2026-12-22",
   "classing_by_office": "2026-12-18"
  },
  "unit": "million 480-lb bales",
