@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-24 22:20 UTC",
- "price_date": "2026-12-23",
+ "generated": "2026-12-25 01:52 UTC",
+ "price_date": "2026-12-24",
  "wasde": {
   "my": "2026/27",
   "end_stocks": 3.0,
@@ -36,37 +36,37 @@
     "contract": "Mar 27",
     "mon": "MAR",
     "year": 2027,
-    "fut_week_avg": 90.24,
-    "wedge": 18.38,
-    "hard": 73.38,
+    "fut_week_avg": 89.83,
+    "wedge": 17.97,
+    "hard": 72.97,
     "loan_months": 3,
-    "loan_breakeven": 75.94,
+    "loan_breakeven": 75.53,
     "awp_breakeven": 57.56,
-    "basis_fe": 5.08
+    "basis_fe": 5.49
    },
    {
     "contract": "May 27",
     "mon": "MAY",
     "year": 2027,
-    "fut_week_avg": 91.21,
-    "wedge": 19.35,
-    "hard": 74.35,
+    "fut_week_avg": 90.82,
+    "wedge": 18.96,
+    "hard": 73.96,
     "loan_months": 5,
-    "loan_breakeven": 78.62,
+    "loan_breakeven": 78.23,
     "awp_breakeven": 59.27,
-    "basis_fe": 4.11
+    "basis_fe": 4.5
    },
    {
     "contract": "Jul 27",
     "mon": "JUL",
     "year": 2027,
-    "fut_week_avg": 90.81,
-    "wedge": 18.95,
-    "hard": 73.95,
+    "fut_week_avg": 90.47,
+    "wedge": 18.61,
+    "hard": 73.61,
     "loan_months": 7,
-    "loan_breakeven": 79.92,
+    "loan_breakeven": 79.59,
     "awp_breakeven": 60.98,
-    "basis_fe": 4.51
+    "basis_fe": 4.85
    },
    {
     "contract": "Dec 27",
@@ -84,13 +84,13 @@
     "contract": "Mar 28",
     "mon": "MAR",
     "year": 2028,
-    "fut_week_avg": 79.94,
-    "wedge": 8.08,
-    "hard": 63.08,
+    "fut_week_avg": 79.96,
+    "wedge": 8.1,
+    "hard": 63.1,
     "loan_months": null,
     "loan_breakeven": null,
     "awp_breakeven": null,
-    "basis_fe": 15.38
+    "basis_fe": 15.36
    }
   ],
   "history": [
@@ -169,11 +169,11 @@
     "sigma": 1.8286553248580744
    },
    "fit_funding": {
-    "a": -2.39425561031164,
-    "b": 13.308304057581108,
-    "c": 3.574245024740268,
-    "r2_weighted": 0.6319222635891435,
-    "sigma": 1.3087557549230895,
+    "a": -2.394255610311646,
+    "b": 13.308304057581118,
+    "c": 3.574245024740262,
+    "r2_weighted": 0.6319222635891439,
+    "sigma": 1.3087557549230853,
     "weights": [
      1.0,
      1.0,
@@ -407,11 +407,11 @@
    ],
    "median": -0.474,
    "share_carry": 0.5882352941176471,
-   "market": -0.59,
+   "market": -0.6,
    "market_contracts": "Dec27/Mar28",
    "full_carry": -2.74,
-   "back_price": 80.19,
-   "fin_now": -0.862,
+   "back_price": 80.03,
+   "fin_now": -0.861,
    "fv_wasde_stocks_only": 0.5,
    "fv_wasde_raw": -1.04,
    "fv_wasde": -1.04
@@ -430,9 +430,9 @@
    "fit_funding": {
     "a": -3.612289532322036,
     "b": 13.767721402678458,
-    "c": 1.5894952325793774,
-    "r2_weighted": 0.6904524481184686,
-    "sigma": 0.8657360939423641,
+    "c": 1.5894952325793783,
+    "r2_weighted": 0.6904524481184687,
+    "sigma": 0.8657360939423637,
     "weights": [
      1.0,
      1.0,
@@ -653,14 +653,14 @@
    ],
    "median": -0.6615,
    "share_carry": 0.875,
-   "market": -1.1,
+   "market": -1.08,
    "market_contracts": "Mar27/May27",
-   "full_carry": -1.9,
-   "back_price": 90.55,
-   "fin_now": -0.649,
+   "full_carry": -1.89,
+   "back_price": 89.27,
+   "fin_now": -0.64,
    "fv_wasde_stocks_only": 0.77,
-   "fv_wasde_raw": -0.05,
-   "fv_wasde": -0.05
+   "fv_wasde_raw": -0.04,
+   "fv_wasde": -0.04
   },
   "mayjul": {
    "label": "May \u2212 Jul",
@@ -674,11 +674,11 @@
     "sigma": 1.8795287600329988
    },
    "fit_funding": {
-    "a": -3.4036377260482933,
-    "b": 12.528742786678027,
-    "c": 1.2735649285547987,
-    "r2_weighted": 0.3435822790836165,
-    "sigma": 1.1776525916480232,
+    "a": -3.4036377260482924,
+    "b": 12.528742786678022,
+    "c": 1.2735649285548005,
+    "r2_weighted": 0.3435822790836167,
+    "sigma": 1.1776525916480256,
     "weights": [
      0.96,
      0.23,
@@ -912,14 +912,14 @@
    ],
    "median": -0.349,
    "share_carry": 0.7647058823529411,
-   "market": 0.18,
+   "market": 0.14,
    "market_contracts": "May27/Jul27",
-   "full_carry": -1.9,
-   "back_price": 90.37,
-   "fin_now": -0.648,
+   "full_carry": -1.89,
+   "back_price": 89.13,
+   "fin_now": -0.639,
    "fv_wasde_stocks_only": 1.49,
-   "fv_wasde_raw": -0.05,
-   "fv_wasde": -0.05
+   "fv_wasde_raw": -0.04,
+   "fv_wasde": -0.04
   },
   "juldec": {
    "label": "Jul \u2212 Dec (old/new)",
@@ -933,11 +933,11 @@
     "sigma": 5.563539320477469
    },
    "fit_funding": {
-    "a": -8.06216499205064,
-    "b": 40.32971134707033,
-    "c": 1.690610269395549,
-    "r2_weighted": 0.4523860580130684,
-    "sigma": 2.364866915538236,
+    "a": -8.062164992050638,
+    "b": 40.3297113470703,
+    "c": 1.690610269395543,
+    "r2_weighted": 0.45238605801306786,
+    "sigma": 2.3648669155382493,
     "weights": [
      1.0,
      0.24,
@@ -1171,11 +1171,11 @@
    ],
    "median": 1.334,
    "share_carry": 0.29411764705882354,
-   "market": 10.77,
+   "market": 9.7,
    "market_contracts": "Jul27/Dec27",
    "full_carry": -4.55,
-   "back_price": 79.6,
-   "fin_now": -1.427,
+   "back_price": 79.43,
+   "fin_now": -1.424,
    "fv_wasde_stocks_only": 6.92,
    "fv_wasde_raw": 2.97,
    "fv_wasde": 2.97
