@@ -71,6 +71,7 @@ footer{font-size:12px;color:var(--muted);margin-top:20px}
 .toggle{font:inherit;font-size:12px;background:none;border:1px solid var(--border);border-radius:999px;padding:4px 10px;color:var(--text-2);cursor:pointer}
 @media (max-width:600px){.kpi .v{font-size:20px}.chart{height:220px}}
 </style>
+<script>if(self!==top)document.documentElement.classList.add('emb')</script><style>.emb header nav a[href="basis.html"]{display:none}</style>
 </head>
 <body>
 <div class="wrap">
@@ -80,8 +81,8 @@ footer{font-size:12px;color:var(--muted);margin-top:20px}
     <div class="sub" id="asof">Loading…</div>
   </div>
   <nav>
-    <a href="model.html">Production model</a><a href="conditional.html">Conditional FV</a><a href="master.html">Master model</a>
-    <a href="technicals.html">Price &amp; technicals</a><a href="spreads.html">Spreads</a><a href="basis.html">Basis &amp; ideas</a><a href="classic.html">Classic charts</a>
+    <a href="conditional.html">Conditional FV</a><a href="master.html">Master model</a>
+    <a href="basis.html">Basis &amp; ideas</a>
     <button class="toggle" id="theme">Theme</button>
   </nav>
 </header>
@@ -104,6 +105,25 @@ footer{font-size:12px;color:var(--muted);margin-top:20px}
   <div class="tw" style="margin-top:14px"><table id="t-cone"></table></div>
   <div class="tw" style="margin-top:14px" id="reg-wrap"><table id="t-reg"></table></div>
   <p class="note" id="cone-note"></p>
+</section>
+
+<section class="card" id="gl-card" style="display:none">
+  <h2 id="gl-h"></h2>
+  <p class="lead" id="gl-lead"></p>
+  <div class="kpis" id="gl-kpi"></div>
+  <p class="ct">What could still come, and the crop it gives</p>
+  <div class="tw"><table id="gl-sc"></table></div>
+  <div class="grid2" style="margin-top:18px">
+    <div><p class="ct" id="gl-c1t"></p><div class="chart"><canvas id="c-gl1"></canvas></div></div>
+    <div><p class="ct">Bales classed after Christmas, thousand</p><div class="chart"><canvas id="c-gl2"></canvas></div></div>
+  </div>
+  <ul id="gl-read" style="margin:14px 0 0;padding-left:20px;line-height:1.55;font-size:14px"></ul>
+  <p class="ct" style="margin-top:18px">Does drought or an early harvest change the finish? Texas, past seasons</p>
+  <div class="tw"><table id="gl-gr"></table></div>
+  <p class="ct" style="margin-top:18px">Texas acreage check: yield each crop would need, lb per harvested acre</p>
+  <div class="tw"><table id="gl-ac"></table></div>
+  <details style="margin-top:14px"><summary>Every season since 2008</summary><div class="tw"><table id="gl-hi"></table></div></details>
+  <p class="note" id="gl-note"></p>
 </section>
 
 <section class="card">
@@ -381,12 +401,47 @@ function renderCone(){
     (U.some(x=>x.basis==='wasde_less_pima')?' (May–July: WASDE all cotton less USDA\'s Pima estimate)':'')+`. Our estimate combines our model with USDA's own forecast from August; the independent line is our model alone. Inputs: ${(R.variables||[]).join('; ')}.`+(th?` Latest data used: ${th}.`:'');
 }
 
+// ---------- bales still to be ginned ----------
+let GL=null;
+function renderLeft(){
+  const G=GL; if(!G||G.crop_year!==D.crop_year){$('#gl-card').style.display='none';return;}
+  $('#gl-card').style.display='';
+  const m=v=>v==null?'–':(v/1e3).toFixed(2)+'m', dt=new Date(G.ref+'T12:00Z').toLocaleDateString('en-US',{day:'numeric',month:'long',timeZone:'UTC'}), S=Object.fromEntries(G.scen.map(x=>[x.k,x])), C=G.class_now, yb=G.class.map(x=>x.left).sort((a,b)=>a-b), l3=G.class.slice(-3).map(x=>x.left);
+  const beat=G.class.filter(x=>x.left>=C.need).map(x=>x.y), gap=G.usda-S.hi.crop, early=G.groups.find(g=>g.name==='Dry, early harvest')||{};
+  $('#gl-h').textContent=`How much cotton is still to be ginned after ${dt}?`;
+  $('#gl-lead').innerHTML=`<b>Most likely ${m(S.base.left)} more bales, for a crop of ${S.base.crop.toFixed(1)}m.</b> The most a dry, early season like this one has supported is about ${m(S.hi.left)}, or a ${S.hi.crop.toFixed(1)}m crop. USDA's ${G.usda.toFixed(2)}m needs ${m(G.need)}${gap>0.02?', which is above that ceiling':', which is within that ceiling'}.`;
+  const kp=(l,v,s)=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  $('#gl-kpi').innerHTML=kp('Ginned to '+dt,m(G.now.US.now),`${m(G.now.US.step)} in the last two weeks`)+kp('Needed for USDA',m(G.need),`${G.need_rat.toFixed(1)} times the last two weeks. Only ${G.met.join(', ')} finished that strongly`)+kp('Texas harvested by mid-November',G.tx_h+'%',`dry: ${G.tx_d}% of cotton land in severe drought`)+kp('Classed to '+C.to.slice(5).replace('-','/'),m(C.all),`${m(C.need)} more needed for USDA`);
+  $('#gl-sc').innerHTML='<thead><tr><th style="text-align:left">Finish</th><th>Texas</th><th>Georgia</th><th>Other states</th><th>Still to gin</th><th>US crop, all cotton</th><th>vs USDA</th></tr></thead><tbody>'+
+    G.scen.map(x=>{const d=x.crop-G.usda;return `<tr${x.k==='base'?' class="tot"':''}><td style="text-align:left">${x.name}</td><td>${fmt(x.TX)}k</td><td>${fmt(x.GA)}k</td><td>${fmt(x.OTH)}k</td><td>${m(x.left)}</td><td><b>${x.crop.toFixed(2)}m</b></td><td class="${d<0?'down':'up'}">${d<0?'−':'+'}${Math.abs(d).toFixed(2)}m</td></tr>`;}).join('')+'</tbody>';
+  const bar=(id,labels,vals,cols,ref,rl)=>{if(charts[id])charts[id].destroy();const o=base('');o.scales.x={grid:{display:false},border:{color:css('--border')},ticks:{color:css('--muted'),font:{size:11},maxRotation:60,minRotation:0}};o.scales.y.min=0;
+    o.plugins.tooltip.callbacks={label:c=>`${c.dataset.label}: ${fmt(c.raw)}k`};
+    charts[id]=new Chart(document.getElementById(id),{data:{labels,datasets:[{type:'bar',label:'Bales',data:vals,backgroundColor:cols,borderRadius:3,order:2},{type:'line',label:rl,data:labels.map(()=>ref),borderColor:css('--ly'),borderDash:[5,4],borderWidth:2,pointRadius:0,order:1}]},options:o});};
+  $('#gl-c1t').textContent=`US bales ginned after ${dt}, thousand`;
+  const H=G.hist.filter(x=>x.left!=null);
+  bar('c-gl1',[...H.map(x=>x.y),G.crop_year+' likely'],[...H.map(x=>x.left),S.base.left],[...H.map(()=>css('--avg')),css('--cur')],G.need,'Needed for USDA');
+  bar('c-gl2',G.class.map(x=>x.y),G.class.map(x=>x.left),G.class.map(()=>css('--avg')),C.need,'Needed for USDA');
+  const li=[];
+  li.push(`<b>Texas decides it.</b> With Georgia and the other states finishing strongly, Texas still has to gin ${fmt(G.tx_need)}k more bales for USDA's number. The most in a dry, early season at this year's pace is ${fmt(G.tx_hi)}k.`);
+  if(early.n)li.push(`<b>Dry and early means a short tail.</b> In ${early.years.join(', ')}, Texas ginned only about ${early.tx_share}% of its crop after mid-December. The long tails (2016, 2017, 2018, 2021, 2025) came from big or late West Texas crops with cotton still in the field.`);
+  li.push(`<b>Why this season looks short:</b> drought cuts the harvested area, so less cotton waits in modules. An early harvest means the gins have already seen a larger part of what is there.`);
+  if(G.acre.length>1)li.push(`<b>Acreage limits it too.</b> At USDA's ${G.acre[0].ab}% Texas abandonment, the most likely finish means a yield of ${G.acre[0].y.base} lb. At our ${G.acre[1].ab}%, it means ${G.acre[1].y.base} lb.`);
+  li.push(`<b>After Christmas:</b> the last three seasons classed ${m(Math.min(...l3))} to ${m(Math.max(...l3))} more bales. USDA's crop needs ${m(C.need)} from ${C.to.slice(5).replace('-','/')}${beat.length?`; only ${beat.join(', ')} had that much left`:''}.`);
+  li.push(`<b>What would prove this wrong:</b> last season. A repeat of its finish gives ${S.ly.crop.toFixed(1)}m bales, above USDA. The 1 January and 15 January ginnings reports settle it: Texas needs about ${fmt(G.tx_need*0.6)}k in the second half of December to stay on USDA's path.`);
+  $('#gl-read').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
+  $('#gl-gr').innerHTML='<thead><tr><th style="text-align:left">Kind of season</th><th style="text-align:left">Seasons</th><th>Texas crop still to gin</th><th>Left, vs last two weeks</th></tr></thead><tbody>'+G.groups.map(g=>`<tr${g.name==='Dry, early harvest'?' class="tot"':''}><td style="text-align:left">${g.name}${g.name==='Dry, early harvest'?' (this year)':''}</td><td style="text-align:left">${g.years.join(', ')}</td><td>${g.tx_share}%</td><td>${g.tx_rat.toFixed(1)}×</td></tr>`).join('')+'</tbody>';
+  $('#gl-ac').innerHTML='<thead><tr><th style="text-align:left">Abandonment</th><th>Harvested acres</th>'+G.scen.map(x=>`<th>${x.name}</th>`).join('')+'</tr></thead><tbody>'+G.acre.map(a=>`<tr><td style="text-align:left">${a.name}: ${a.ab}%</td><td>${a.harv.toFixed(2)}m</td>${G.scen.map(x=>`<td>${a.y[x.k]}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  $('#gl-hi').innerHTML='<thead><tr><th>Season</th><th>Texas harvested mid-Nov</th><th>Texas drought</th><th>Texas abandoned</th><th>US ginned to date</th><th>US still to gin</th><th>Share of crop</th><th>Texas still to gin</th></tr></thead><tbody>'+G.hist.slice().reverse().map(x=>`<tr><td>${x.y}</td><td>${x.h==null?'–':x.h+'%'}</td><td>${x.d==null?'–':x.d+'%'}</td><td>${x.ab==null?'–':x.ab+'%'}</td><td>${fmt(x.now)}k</td><td>${x.left==null?'–':fmt(x.left)+'k'}</td><td>${x.share==null?'–':x.share+'%'}</td><td>${x.tx_left==null?'–':fmt(x.tx_left)+'k'}</td></tr>`).join('')+'</tbody>';
+  $('#gl-note').textContent=`All cotton, running bales; crops in 480-lb bales. This read uses ginnings alone. Our main estimate above also weighs acreage, crop ratings and USDA, so it is higher. Tested on past seasons, the method missed the final crop by ${G.err.med}% in the middle case, from ${String(G.err.lo).replace('-','−')}% to +${G.err.hi}%; it was too high ${G.err.over} times and too low ${G.err.under}. Drought is the average share of Texas cotton land in D2 or worse, June to October. Classing seasons without a full count are left out.`;
+}
+
 function render(){
   if(!D)return;
   $('#asof').textContent=`${D.crop_year} crop · conditions to ${D.asof.conditions}`+(D.classing?` · classing to ${D.classing.week_end}`:'')+` · drought to ${D.asof.drought}`;
   $('#gen').textContent='Updated '+D.generated+'.';
-  renderBrief();renderCone();renderEstimate();renderGP();renderCond();renderCls();renderQ();
+  renderBrief();renderCone();renderLeft();renderEstimate();renderGP();renderCond();renderCls();renderQ();
 }
+fetch('data/gin_left.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{GL=j;if(D)renderLeft();}).catch(()=>{});
 fetch('data/crop.json?'+Date.now()).then(r=>r.json()).then(j=>{D=j;
   const sts=D.states.map(s=>s.st);
   chips($('#st-cond'),sts,stCond,s=>{stCond=s;renderCond();});

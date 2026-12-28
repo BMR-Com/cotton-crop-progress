@@ -24,6 +24,8 @@ jobs:
       - name: Prices for the model tabs (Bloomberg history + ICE settlements + Yahoo)
         run: python scripts/build_prices.py || echo 'price build failed; keeping previous file'
       - run: python scripts/build.py
+      - name: Ginning still to come (mid-December to mid-January)
+        run: python -W ignore scripts/gin_left.py || echo 'remaining-ginning build failed; keeping previous file'
       - name: Price chart data and technical summary (Yahoo Finance)
         run: python scripts/build_technicals.py || echo 'technicals build failed; keeping previous file'
       - name: Loan floors (latest AWP) and spread fair value
