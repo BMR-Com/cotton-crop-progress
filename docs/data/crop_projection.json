@@ -1,39 +1,39 @@
 {
- "asof": "2026-12-25",
+ "asof": "2026-12-29",
  "inputs_through": {
   "ginnings": "2026-12-15",
   "crop_progress": "2026-11-29",
   "drought": "2026-12-22",
-  "classing_by_office": "2026-12-18"
+  "classing_by_office": "2026-12-28"
  },
  "unit": "million 480-lb bales",
  "us_upland": {
-  "central": 12.154,
-  "lo68": 11.728,
-  "hi68": 12.596,
-  "lo95": 11.332,
-  "hi95": 13.035,
-  "lo99": 11.086,
-  "hi99": 13.325
+  "central": 12.151,
+  "lo68": 11.725,
+  "hi68": 12.593,
+  "lo95": 11.33,
+  "hi95": 13.032,
+  "lo99": 11.083,
+  "hi99": 13.322
  },
  "us_all": {
-  "central": 12.5,
-  "lo68": 12.074,
-  "hi68": 12.942,
-  "lo95": 11.678,
-  "hi95": 13.381,
-  "lo99": 11.432,
-  "hi99": 13.671
+  "central": 12.497,
+  "lo68": 12.071,
+  "hi68": 12.939,
+  "lo95": 11.676,
+  "hi95": 13.378,
+  "lo99": 11.429,
+  "hi99": 13.668
  },
  "pima_usda": 0.346,
  "texas": {
   "central": 3.52,
-  "lo68": 3.046,
-  "hi68": 4.069,
-  "lo95": 2.651,
-  "hi95": 4.675,
-  "lo99": 2.425,
-  "hi99": 5.111,
+  "lo68": 3.045,
+  "hi68": 4.068,
+  "lo95": 2.65,
+  "hi95": 4.674,
+  "lo99": 2.424,
+  "hi99": 5.11,
   "abandonment": {
    "central": 0.371,
    "lo95": 0.164,
@@ -51,23 +51,23 @@
    "st": "TX",
    "name": "Texas",
    "central": 3.52,
-   "lo68": 3.046,
-   "hi68": 4.069,
-   "lo95": 2.651,
-   "hi95": 4.675,
-   "lo99": 2.425,
-   "hi99": 5.111,
+   "lo68": 3.045,
+   "hi68": 4.068,
+   "lo95": 2.65,
+   "hi95": 4.674,
+   "lo99": 2.424,
+   "hi99": 5.11,
    "usda": 3.7
   },
   {
    "st": "GA",
    "name": "Georgia",
    "central": 1.836,
-   "lo68": 1.665,
+   "lo68": 1.664,
    "hi68": 2.025,
    "lo95": 1.515,
-   "hi95": 2.225,
-   "lo99": 1.427,
+   "hi95": 2.224,
+   "lo99": 1.426,
    "hi99": 2.363,
    "usda": 1.95
   },
@@ -76,21 +76,21 @@
    "name": "Arkansas",
    "central": 1.709,
    "lo68": 1.582,
-   "hi68": 1.847,
+   "hi68": 1.846,
    "lo95": 1.469,
-   "hi95": 1.989,
+   "hi95": 1.988,
    "lo99": 1.401,
-   "hi99": 2.086,
+   "hi99": 2.085,
    "usda": 1.6
   },
   {
    "st": "NC",
    "name": "North Carolina",
-   "central": 0.832,
+   "central": 0.831,
    "lo68": 0.786,
    "hi68": 0.88,
-   "lo95": 0.745,
-   "hi95": 0.929,
+   "lo95": 0.744,
+   "hi95": 0.928,
    "lo99": 0.719,
    "hi99": 0.961,
    "usda": 0.73
@@ -110,23 +110,23 @@
   {
    "st": "MO",
    "name": "Missouri",
-   "central": 0.771,
+   "central": 0.77,
    "lo68": 0.701,
    "hi68": 0.847,
-   "lo95": 0.641,
+   "lo95": 0.64,
    "hi95": 0.927,
    "lo99": 0.604,
-   "hi99": 0.983,
+   "hi99": 0.982,
    "usda": 0.83
   },
   {
    "st": "AL",
    "name": "Alabama",
-   "central": 0.657,
+   "central": 0.656,
    "lo68": 0.609,
    "hi68": 0.708,
    "lo95": 0.566,
-   "hi95": 0.762,
+   "hi95": 0.761,
    "lo99": 0.54,
    "hi99": 0.798,
    "usda": 0.62
@@ -136,11 +136,11 @@
    "name": "Tennessee",
    "central": 0.482,
    "lo68": 0.464,
-   "hi68": 0.502,
-   "lo95": 0.447,
+   "hi68": 0.501,
+   "lo95": 0.446,
    "hi95": 0.521,
    "lo99": 0.436,
-   "hi99": 0.534,
+   "hi99": 0.533,
    "usda": 0.49
   },
   {
@@ -195,7 +195,7 @@
    "st": "OK",
    "name": "Oklahoma",
    "central": 0.171,
-   "lo68": 0.124,
+   "lo68": 0.123,
    "hi68": 0.238,
    "lo95": 0.09,
    "hi95": 0.326,
@@ -259,7 +259,7 @@
   "tx": 3.7,
   "tx_abandonment": 0.339
  },
- "texas_regions": "Classing by office to Dec 18: South Texas (Corpus Christi) 1,305k bales classed; West Texas (Lubbock 847k, Lamesa 272k, Abilene 240k) 1,359k. West Texas classing is now well under way.",
+ "texas_regions": "Classing by office to Dec 28: South Texas (Corpus Christi) 1,310k bales classed; West Texas (Lubbock 979k, Lamesa 295k, Abilene 269k) 1,543k. West Texas classing is now well under way.",
  "conditional": {
   "tx_abandonment": {
    "central": 0.452,
@@ -287,13 +287,13 @@
    "hi99": 4.274
   },
   "us_upland": {
-   "central": 11.459,
-   "lo68": 10.383,
-   "hi68": 12.108,
-   "lo95": 9.792,
-   "hi95": 12.917,
-   "lo99": 9.453,
-   "hi99": 13.387
+   "central": 11.481,
+   "lo68": 10.438,
+   "hi68": 12.086,
+   "lo95": 9.897,
+   "hi95": 12.853,
+   "lo99": 9.591,
+   "hi99": 13.273
   },
   "analog": {
    "min": 0.41538461538461535,
@@ -304,13 +304,13 @@
   },
   "n_seasons": 13,
   "us_all": {
-   "central": 11.805,
-   "lo68": 10.729,
-   "hi68": 12.454,
-   "lo95": 10.138,
-   "hi95": 13.263,
-   "lo99": 9.799,
-   "hi99": 13.733
+   "central": 11.827,
+   "lo68": 10.784,
+   "hi68": 12.432,
+   "lo95": 10.243,
+   "hi95": 13.199,
+   "lo99": 9.937,
+   "hi99": 13.619
   },
   "what": "Texas built as planted acres x (1 - abandonment) x USDA's in-season yield; abandonment from drought, ratings and FSA failed acres so far; ranges from past seasons' joint abandonment and yield misses; other states as in the headline."
  },
