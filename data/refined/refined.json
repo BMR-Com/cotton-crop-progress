@@ -1,13 +1,13 @@
 {
  "crop_year": 2026,
- "asof": "2026-12-25",
+ "asof": "2026-12-29",
  "unit": "million 480-lb bales, US upland",
  "latest": {
   "month": "Dec",
-  "date": "2026-12-25",
-  "central": 12.154,
-  "lo95": 11.332,
-  "hi95": 13.035,
+  "date": "2026-12-29",
+  "central": 12.151,
+  "lo95": 11.33,
+  "hi95": 13.032,
   "new_evidence": [
    "FSA acreage",
    "Classing",
@@ -126,10 +126,10 @@
   },
   {
    "month": "Dec",
-   "date": "2026-12-25",
-   "central": 12.154,
-   "lo95": 11.332,
-   "hi95": 13.035,
+   "date": "2026-12-29",
+   "central": 12.151,
+   "lo95": 11.33,
+   "hi95": 13.032,
    "new_evidence": [
     "FSA acreage",
     "Classing",
@@ -241,10 +241,10 @@
   },
   {
    "month": "Dec",
-   "date": "2026-12-25",
-   "central": 11.994,
-   "lo95": 10.462,
-   "hi95": 13.749,
+   "date": "2026-12-29",
+   "central": 11.972,
+   "lo95": 10.443,
+   "hi95": 13.724,
    "new_evidence": [
     "FSA acreage",
     "Classing",
@@ -261,7 +261,7 @@
  ],
  "comments": {
   "as_of": "2026-12-15",
-  "overall": "Ginnings and classing so far point to about 11.6\u201311.8m bales, below our estimate of 12.15m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "overall": "Ginnings and classing so far point to about 11.6m bales, below our estimate of 12.15m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
@@ -342,10 +342,10 @@
  },
  "independent_latest": {
   "month": "Dec",
-  "date": "2026-12-25",
-  "central": 11.994,
-  "lo95": 10.462,
-  "hi95": 13.749,
+  "date": "2026-12-29",
+  "central": 11.972,
+  "lo95": 10.443,
+  "hi95": 13.724,
   "new_evidence": [
    "FSA acreage",
    "Classing",
@@ -414,7 +414,7 @@
   "drought": "2026-10-27",
   "ratings": "2026-10-25",
   "fsa": "2026-12-10",
-  "classing": "2026-12-18",
+  "classing": "2026-12-28",
   "ginnings": "2026-12-15"
  },
  "pima_usda": 0.346,
