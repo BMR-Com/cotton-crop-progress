@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-29 03:21 UTC",
+ "generated": "2026-12-29 03:40 UTC",
  "price_date": "2026-12-28",
  "wasde": {
   "my": "2026/27",
@@ -407,7 +407,7 @@
    ],
    "median": -0.474,
    "share_carry": 0.5882352941176471,
-   "market": 0.08,
+   "market": -0.65,
    "market_contracts": "Dec27/Mar28",
    "full_carry": -2.72,
    "back_price": 77.86,
@@ -653,14 +653,14 @@
    ],
    "median": -0.6615,
    "share_carry": 0.875,
-   "market": -1.08,
+   "market": -0.99,
    "market_contracts": "Mar27/May27",
-   "full_carry": -1.87,
-   "back_price": 85.27,
-   "fin_now": -0.616,
+   "full_carry": -1.86,
+   "back_price": 84.84,
+   "fin_now": -0.613,
    "fv_wasde_stocks_only": 0.77,
-   "fv_wasde_raw": -0.0,
-   "fv_wasde": -0.0
+   "fv_wasde_raw": 0.0,
+   "fv_wasde": 0.0
   },
   "mayjul": {
    "label": "May \u2212 Jul",
@@ -912,11 +912,11 @@
    ],
    "median": -0.349,
    "share_carry": 0.7647058823529411,
-   "market": 0.13,
+   "market": -0.04,
    "market_contracts": "May27/Jul27",
    "full_carry": -1.86,
-   "back_price": 85.14,
-   "fin_now": -0.615,
+   "back_price": 84.88,
+   "fin_now": -0.613,
    "fv_wasde_stocks_only": 1.49,
    "fv_wasde_raw": -0.01,
    "fv_wasde": -0.01
@@ -1171,14 +1171,14 @@
    ],
    "median": 1.334,
    "share_carry": 0.29411764705882354,
-   "market": 7.2,
+   "market": 7.67,
    "market_contracts": "Jul27/Dec27",
-   "full_carry": -4.53,
-   "back_price": 77.94,
-   "fin_now": -1.407,
+   "full_carry": -4.52,
+   "back_price": 77.21,
+   "fin_now": -1.394,
    "fv_wasde_stocks_only": 6.92,
-   "fv_wasde_raw": 3.0,
-   "fv_wasde": 3.0
+   "fv_wasde_raw": 3.02,
+   "fv_wasde": 3.02
   }
  }
 }
