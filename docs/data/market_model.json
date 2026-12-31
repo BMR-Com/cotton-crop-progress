@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31 02:45 UTC",
+ "generated": "2026-12-31 20:43 UTC",
  "price_date": "2026-12-30",
  "wasde": {
   "my": "2026/27",
@@ -11,13 +11,13 @@
   "source": "FRED DTB3"
  },
  "floors": {
-  "announce_date": "2026-12-24",
+  "announce_date": "2026-12-31",
   "effective": [
-   "2026-12-25",
-   "2026-12-31"
+   "2027-01-01",
+   "2027-01-07"
   ],
-  "awp": 71.86,
-  "fe_price": 95.32,
+  "awp": 66.13,
+  "fe_price": 89.59,
   "adjustments": 23.46,
   "cost_to_market": 20.51,
   "slm_adj": 2.95,
@@ -28,77 +28,72 @@
   "ccc_rate": 5.0,
   "carry_per_month": 0.8542,
   "pricing_week": [
-   "2026-12-18",
-   "2026-12-24"
+   "2026-12-25",
+   "2026-12-31"
   ],
   "contracts": [
    {
     "contract": "Mar 27",
     "mon": "MAR",
     "year": 2027,
-    "fut_week_avg": 89.83,
-    "wedge": 17.97,
-    "hard": 72.97,
+    "fut_week_avg": 83.91,
+    "wedge": 17.78,
+    "hard": 72.78,
     "loan_months": 3,
-    "loan_breakeven": 75.53,
+    "loan_breakeven": 75.34,
     "awp_breakeven": 57.56,
-    "basis_fe": 5.49
+    "basis_fe": 5.68
    },
    {
     "contract": "May 27",
     "mon": "MAY",
     "year": 2027,
-    "fut_week_avg": 90.82,
-    "wedge": 18.96,
-    "hard": 73.96,
+    "fut_week_avg": 85.1,
+    "wedge": 18.97,
+    "hard": 73.97,
     "loan_months": 5,
-    "loan_breakeven": 78.23,
+    "loan_breakeven": 78.24,
     "awp_breakeven": 59.27,
-    "basis_fe": 4.5
+    "basis_fe": 4.49
    },
    {
     "contract": "Jul 27",
     "mon": "JUL",
     "year": 2027,
-    "fut_week_avg": 90.47,
-    "wedge": 18.61,
-    "hard": 73.61,
+    "fut_week_avg": 85.18,
+    "wedge": 19.05,
+    "hard": 74.05,
     "loan_months": 7,
-    "loan_breakeven": 79.59,
+    "loan_breakeven": 80.03,
     "awp_breakeven": 60.98,
-    "basis_fe": 4.85
+    "basis_fe": 4.41
    },
    {
     "contract": "Dec 27",
     "mon": "DEC",
     "year": 2027,
-    "fut_week_avg": 79.43,
-    "wedge": 7.57,
-    "hard": 62.57,
+    "fut_week_avg": 77.76,
+    "wedge": 11.63,
+    "hard": 66.63,
     "loan_months": null,
     "loan_breakeven": null,
     "awp_breakeven": null,
-    "basis_fe": 15.89
+    "basis_fe": 11.83
    },
    {
     "contract": "Mar 28",
     "mon": "MAR",
     "year": 2028,
-    "fut_week_avg": 79.96,
-    "wedge": 8.1,
-    "hard": 63.1,
+    "fut_week_avg": 78.42,
+    "wedge": 12.29,
+    "hard": 67.29,
     "loan_months": null,
     "loan_breakeven": null,
     "awp_breakeven": null,
-    "basis_fe": 15.36
+    "basis_fe": 11.17
    }
   ],
   "history": [
-   {
-    "date": "2026-10-08",
-    "awp": 63.81,
-    "fe": 87.27
-   },
    {
     "date": "2026-10-15",
     "awp": 64.61,
@@ -153,6 +148,11 @@
     "date": "2026-12-24",
     "awp": 71.86,
     "fe": 95.32
+   },
+   {
+    "date": "2026-12-31",
+    "awp": 66.13,
+    "fe": 89.59
    }
   ]
  },
@@ -407,10 +407,10 @@
    ],
    "median": -0.474,
    "share_carry": 0.5882352941176471,
-   "market": -0.54,
+   "market": -0.61,
    "market_contracts": "Dec27/Mar28",
    "full_carry": -2.73,
-   "back_price": 78.66,
+   "back_price": 78.72,
    "fin_now": -0.854,
    "fv_wasde_stocks_only": 0.5,
    "fv_wasde_raw": -1.01,
@@ -653,11 +653,11 @@
    ],
    "median": -0.6615,
    "share_carry": 0.875,
-   "market": -1.33,
+   "market": -1.26,
    "market_contracts": "Mar27/May27",
    "full_carry": -1.87,
-   "back_price": 85.62,
-   "fin_now": -0.62,
+   "back_price": 85.77,
+   "fin_now": -0.621,
    "fv_wasde_stocks_only": 0.77,
    "fv_wasde_raw": -0.01,
    "fv_wasde": -0.01
@@ -912,11 +912,11 @@
    ],
    "median": -0.349,
    "share_carry": 0.7647058823529411,
-   "market": -0.13,
+   "market": -0.08,
    "market_contracts": "May27/Jul27",
    "full_carry": -1.87,
-   "back_price": 85.75,
-   "fin_now": -0.62,
+   "back_price": 85.85,
+   "fin_now": -0.621,
    "fv_wasde_stocks_only": 1.49,
    "fv_wasde_raw": -0.02,
    "fv_wasde": -0.02
@@ -1171,10 +1171,10 @@
    ],
    "median": 1.334,
    "share_carry": 0.29411764705882354,
-   "market": 7.63,
+   "market": 7.74,
    "market_contracts": "Jul27/Dec27",
    "full_carry": -4.54,
-   "back_price": 78.12,
+   "back_price": 78.11,
    "fin_now": -1.413,
    "fv_wasde_stocks_only": 6.92,
    "fv_wasde_raw": 2.99,
