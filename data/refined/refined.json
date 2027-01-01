@@ -1,19 +1,14 @@
 {
  "crop_year": 2026,
- "asof": "2026-12-31",
+ "asof": "2027-01-01",
  "unit": "million 480-lb bales, US upland",
  "latest": {
-  "month": "Dec",
-  "date": "2026-12-31",
+  "month": "Jan",
+  "date": "2027-01-01",
   "central": 12.151,
-  "lo95": 11.33,
-  "hi95": 13.032,
-  "new_evidence": [
-   "FSA acreage",
-   "Classing",
-   "Ginnings",
-   "USDA"
-  ],
+  "lo95": 11.592,
+  "hi95": 12.737,
+  "new_evidence": [],
   "evidence": [
    "Weather",
    "Crop ratings",
@@ -144,6 +139,22 @@
     "Classing",
     "Ginnings"
    ]
+  },
+  {
+   "month": "Jan",
+   "date": "2027-01-01",
+   "central": 12.151,
+   "lo95": 11.592,
+   "hi95": 12.737,
+   "new_evidence": [],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "USDA",
+    "Classing",
+    "Ginnings"
+   ]
   }
  ],
  "independent": [
@@ -257,11 +268,26 @@
     "Classing",
     "Ginnings"
    ]
+  },
+  {
+   "month": "Jan",
+   "date": "2027-01-01",
+   "central": 11.972,
+   "lo95": 10.843,
+   "hi95": 13.218,
+   "new_evidence": [],
+   "evidence": [
+    "Weather",
+    "Crop ratings",
+    "FSA acreage",
+    "Classing",
+    "Ginnings"
+   ]
   }
  ],
  "comments": {
   "as_of": "2026-12-15",
-  "overall": "Ginnings and classing so far point to about 11.6m bales, below our estimate of 12.15m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
+  "overall": "Ginnings and classing so far point to about 11.4\u201311.7m bales, below our estimate of 12.15m and USDA's 12.30m. Our estimate also weighs acreage, crop condition and USDA's forecast; the hard data carry more weight as the harvest is ginned.",
   "states": [
    {
     "state": "Texas",
@@ -341,16 +367,12 @@
   }
  },
  "independent_latest": {
-  "month": "Dec",
-  "date": "2026-12-31",
+  "month": "Jan",
+  "date": "2027-01-01",
   "central": 11.972,
-  "lo95": 10.443,
-  "hi95": 13.724,
-  "new_evidence": [
-   "FSA acreage",
-   "Classing",
-   "Ginnings"
-  ],
+  "lo95": 10.843,
+  "hi95": 13.218,
+  "new_evidence": [],
   "evidence": [
    "Weather",
    "Crop ratings",
